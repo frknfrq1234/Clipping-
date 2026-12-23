@@ -1,0 +1,7 @@
+.env*
+.next
+node_modules
+out
+tests
+*.tsbuildinfo
+AGENTS.md

@@ -1,0 +1,3 @@
+- `install.sh`: installs or updates ViralClip on a server. See [docs/ORACLE.md](../docs/ORACLE.md).
+- `smoke.py`: checks a running app from sign-up to a downloaded MP4.
+- `speech.ogg`: 20 seconds of synthetic speech (made with eSpeak NG) that GitHub Actions turns into a test video.
