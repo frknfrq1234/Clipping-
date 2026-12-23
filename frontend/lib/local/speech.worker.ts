@@ -1,5 +1,5 @@
 /** Speech to text with word timestamps, on this device: Silero finds the speech, Whisper writes it down. */
-import { Tensor, env, pipeline, type AutomaticSpeechRecognitionPipeline, type PreTrainedModel, type Processor } from "@huggingface/transformers";
+import { AutoProcessor, AutoTokenizer, AutomaticSpeechRecognitionPipeline, Tensor, WhisperForConditionalGeneration, env, type PreTrainedModel, type ProgressInfo, type Processor } from "@huggingface/transformers";
 import * as ort from "onnxruntime-web/webgpu";
 import { mergeWords, type W } from "./analyse";
 import { speechPieces } from "./dsp";
@@ -35,15 +35,20 @@ async function hear(pcm: Int16Array, root: string): Promise<Float32Array> {
 async function load(model: string): Promise<AutomaticSpeechRecognitionPipeline> {
   const files = new Map<string, { loaded: number; total: number }>();
   try {
-    return await pipeline("automatic-speech-recognition", model, {
-      dtype: "q8", device: "wasm",
-      progress_callback: (e) => {
-        if (e.status !== "progress" || !e.total) return;
-        files.set(e.file, { loaded: e.loaded, total: e.total });
-        const all = [...files.values()], got = all.reduce((n, f) => n + f.loaded, 0), size = all.reduce((n, f) => n + f.total, 0);
-        if (size > 5e6 && got < size) report(0, `Downloading the speech model, ${Math.round(got / 1e6)} of ${Math.round(size / 1e6)} MB. Only needed once`);
-      },
-    });
+    const progress_callback = (e: ProgressInfo) => {
+      if (e.status !== "progress" || !e.total) return;
+      files.set(e.file, { loaded: e.loaded, total: e.total });
+      const all = [...files.values()], got = all.reduce((n, f) => n + f.loaded, 0), size = all.reduce((n, f) => n + f.total, 0);
+      if (size > 5e6 && got < size) report(0, `Downloading the speech model, ${Math.round(got / 1e6)} of ${Math.round(size / 1e6)} MB. Only needed once`);
+    };
+    // What pipeline() does, in two steps. The library only finds the small files under a path without a host. Under
+    // such a path it would also request the large files once more to learn their size, so these use the full address.
+    const address = env.localModelPath;
+    env.localModelPath = new URL(address).pathname;
+    const [tokenizer, processor] = await Promise.all([AutoTokenizer.from_pretrained(model), AutoProcessor.from_pretrained(model, {})]);
+    env.localModelPath = address;
+    const net = await WhisperForConditionalGeneration.from_pretrained(model, { dtype: "q8", device: "wasm", progress_callback });
+    return new AutomaticSpeechRecognitionPipeline({ task: "automatic-speech-recognition", model: net, tokenizer, processor });
   } catch (e) {
     console.error(e);
     if (/memory|allocat/i.test(String(e))) throw new Problem("out_of_memory", "This device doesn't have enough free memory for speech recognition. Close other apps and try again, or choose the faster speech model in Settings.");

@@ -31,6 +31,7 @@ function Form({ me, status }: { me: User; status: Status }) {
   const [source, setSource] = useState<"upload" | "youtube">("upload");
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const [fileTitle, setFileTitle] = useState(""); // the title taken from the file name, replaced when another file is chosen
   const [url, setUrl] = useState("");
   const [yt, setYt] = useState<Preview | null>(null);
   const [looking, setLooking] = useState(false);
@@ -66,7 +67,7 @@ function Form({ me, status }: { me: User; status: Status }) {
       <Segmented label="Source" value={source} onChange={(v) => { setSource(v); setError(""); }} options={[{ value: "upload", label: "Upload a file" }, { value: "youtube", label: "YouTube link" }]} />
       {source === "upload" ? (
         <div className="space-y-5">
-          <Uploader maxMb={status.max_upload_mb} onFile={(f) => { setUploadId(null); if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); }} onDone={setUploadId} />
+          <Uploader maxMb={status.max_upload_mb} onFile={(f) => { setUploadId(null); if (f && (!title || title === fileTitle)) { const t = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "); setTitle(t); setFileTitle(t); } }} onDone={setUploadId} />
           <p className="-mt-2 text-sm text-muted">Videos can be up to {status.max_duration_minutes} minutes long.</p>
           <Field label="Title">{(id) => <input id={id} className="field" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
         </div>
