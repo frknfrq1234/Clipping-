@@ -27,8 +27,13 @@ STOP = set(
 )
 
 
+# Devanagari vowel signs are not "word" characters to Python's re, so they are listed; otherwise Hindi words fall apart.
+_LETTER = r"(?:[^\W_]|[\u0900-\u0963\u0971-\u097f])"
+_TOKEN = re.compile(rf"{_LETTER}+(?:['’]{_LETTER}+)?")
+
+
 def tokens(text: str) -> list[str]:
-    return [t.strip("'") for t in re.findall(r"[^\W_][^\W_'’]*(?:['’]\w+)?", text.lower())]
+    return _TOKEN.findall(text.lower())
 
 
 def keywords(text: str, n: int = 6) -> list[str]:

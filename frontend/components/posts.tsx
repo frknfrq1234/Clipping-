@@ -3,6 +3,7 @@ import { ExternalLink, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { clipUrl } from "@/lib/edition";
 import { ago, when } from "@/lib/format";
 import type { Post } from "@/lib/types";
 import { ServiceIcon } from "./bits";
@@ -38,7 +39,7 @@ export function PostRow({ post: p, onChange, showClip }: { post: Post; onChange:
       <div className="flex items-start gap-3">
         <ServiceIcon service={p.service} className="mt-0.5 text-muted" />
         <div className="min-w-0 flex-1">
-          {showClip && (p.clip_id ? <Link href={`/clips/${p.clip_id}?tab=post`} className="block truncate font-medium hover:underline">{p.clip_title}</Link> : <p className="text-muted">Clip deleted</p>)}
+          {showClip && (p.clip_id ? <Link href={clipUrl(p.clip_id, "post")} className="block truncate font-medium hover:underline">{p.clip_title}</Link> : <p className="text-muted">Clip deleted</p>)}
           <p className={showClip ? "truncate text-sm text-muted" : "truncate font-medium"}>{p.channel_name}, {ago(p.created_at)}</p>
           <div className="mt-2"><Badge tone={tone}>{label}</Badge></div>
           {p.error_message && <p className="mt-2 text-sm leading-relaxed break-words text-bad">{p.error_message}</p>}

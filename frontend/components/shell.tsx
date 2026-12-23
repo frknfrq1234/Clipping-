@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { ApiError, api, fetcher } from "@/lib/api";
+import { BROWSER } from "@/lib/edition";
 import type { Status, User } from "@/lib/types";
 import { Logo } from "./bits";
 import { Button, IconButton, LinkButton, Skeleton, cx, useFeedback } from "./ui";
@@ -12,7 +13,7 @@ import { Button, IconButton, LinkButton, Skeleton, cx, useFeedback } from "./ui"
 const nav = [
   { href: "/", label: "Dashboard", icon: Home }, { href: "/projects", label: "Videos", icon: Film }, { href: "/clips", label: "Clips", icon: Clapperboard },
   { href: "/posts", label: "Posts", icon: Send }, { href: "/music", label: "Music", icon: Music2 }, { href: "/jobs", label: "Activity", icon: Activity }, { href: "/settings", label: "Settings", icon: Settings },
-];
+].filter((n) => !BROWSER || n.href !== "/posts");
 export const useMe = () => useSWR<User>("/auth/me", fetcher, { shouldRetryOnError: false, revalidateOnFocus: false });
 
 const subscribeTheme = (cb: () => void) => { window.addEventListener("vc-theme", cb); return () => window.removeEventListener("vc-theme", cb); };
@@ -62,8 +63,8 @@ function Account({ me }: { me: User }) {
   return (
     <div className="border-t border-line pt-3">
       <ThemeToggle withLabel />
-      <button type="button" onClick={signOut} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-muted transition-colors hover:bg-raised hover:text-ink"><LogOut className="size-[18px]" aria-hidden />Sign out</button>
-      <p className="truncate px-3 pt-2 text-sm text-faint" title={me.email}>{me.email}</p>
+      {!BROWSER && <><button type="button" onClick={signOut} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-muted transition-colors hover:bg-raised hover:text-ink"><LogOut className="size-[18px]" aria-hidden />Sign out</button>
+      <p className="truncate px-3 pt-2 text-sm text-faint" title={me.email}>{me.email}</p></>}
     </div>
   );
 }
@@ -90,6 +91,13 @@ export function BackendMissing({ retry }: { retry: () => void }) {
 
 const online = (cb: () => void) => { window.addEventListener("online", cb); window.addEventListener("offline", cb); return () => { window.removeEventListener("online", cb); window.removeEventListener("offline", cb); }; };
 
+/** Browser edition: says up front when this browser lacks what video work needs. */
+const never = () => () => undefined;
+function Limits() {
+  const able = useSyncExternalStore(never, () => "VideoEncoder" in window && "VideoDecoder" in window && "OffscreenCanvas" in window, () => true);
+  return able ? null : <div role="alert" className="bg-warn-soft px-4 py-2 text-center text-sm text-warn">This browser can&apos;t edit video. Open this page in an up-to-date Chrome, Edge or Safari.</div>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { data: me, error, mutate } = useMe();
   const { data: status } = useSWR<Status>(me ? "/status" : null, fetcher, { refreshInterval: 30000 });
@@ -105,6 +113,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [menu]);
   if (error && !(error instanceof ApiError && error.status === 401)) {
     if (error instanceof ApiError && ["backend_unavailable", "offline"].includes(error.code)) return <BackendMissing retry={() => mutate()} />;
+    if (BROWSER) return <main className="mx-auto max-w-lg px-5 py-24"><h1 className="text-2xl font-semibold">ViralClip can&apos;t start in this browser</h1><p className="mt-3 mb-6 text-muted">{error.message}</p><Button variant="primary" onClick={() => mutate()}>Try again</Button></main>;
     return <main className="mx-auto max-w-lg px-5 py-24"><h1 className="text-2xl font-semibold">You can&apos;t open this account</h1><p className="mt-3 text-muted">{error.message}</p><LinkButton href="/login" className="mt-6">Go to sign in</LinkButton></main>;
   }
   if (!me) return <div className="mx-auto max-w-6xl space-y-4 p-6" aria-busy="true" aria-label="Loading"><Skeleton className="h-10 w-48" /><Skeleton className="h-28" /><Skeleton className="h-64" /></div>;
@@ -127,7 +136,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <IconButton label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenuAt(menu ? null : path)}>{menu ? <X className="size-5" /> : <Menu className="size-5" />}</IconButton>
       </header>
       {menu && <div className="animate-fade fixed inset-x-0 top-14 bottom-0 z-40 overflow-y-auto bg-bg p-4 lg:hidden"><nav aria-label="Main"><NavLinks admin={me.role === "admin"} onPick={() => setMenuAt(null)} /></nav><div className="mt-4"><Account me={me} /></div></div>}
-      {!isOnline && <div role="alert" className="flex items-center justify-center gap-2 bg-warn-soft px-4 py-2 text-sm text-warn"><WifiOff className="size-4" aria-hidden />You&apos;re offline. Changes will fail until the connection is back.</div>}
+      {!isOnline && !BROWSER && <div role="alert" className="flex items-center justify-center gap-2 bg-warn-soft px-4 py-2 text-sm text-warn"><WifiOff className="size-4" aria-hidden />You&apos;re offline. Changes will fail until the connection is back.</div>}
+      {BROWSER && <Limits />}
       {isOnline && status && status.workers_online === 0 && <div role="status" className="bg-warn-soft px-4 py-2 text-center text-sm text-warn">No processing worker is running, so videos and exports will wait in the queue{me.role === "admin" ? <>. <Link href="/admin?tab=health" className="underline">See system health</Link></> : " until the administrator starts one."}</div>}
       <main id="main" className={cx("mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-9 lg:pb-12", editor && "max-lg:p-0 max-lg:pb-0")}>{children}</main>
       {!editor && (
@@ -136,7 +146,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {tab("/projects", "Videos", Film)}
           <Link href="/new" aria-label="New video" className="grid place-items-center"><span className="grid size-12 place-items-center rounded-2xl bg-accent text-white"><Plus className="size-6" /></span></Link>
           {tab("/clips", "Clips", Clapperboard)}
-          {tab("/posts", "Posts", Send)}
+          {BROWSER ? tab("/settings", "Settings", Settings) : tab("/posts", "Posts", Send)}
         </nav>
       )}
     </div>

@@ -3,6 +3,7 @@ import { RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { clipUrl, projectUrl } from "@/lib/edition";
 import { ago, clock, plural } from "@/lib/format";
 import type { Clip, Job, Project } from "@/lib/types";
 import { Badge, Button, IconButton, ProgressBar, cx, useFeedback } from "./ui";
@@ -47,7 +48,7 @@ export function Thumb({ src, className, tall }: { src: string | null; className?
 
 export function ProjectCard({ p }: { p: Project }) {
   return (
-    <Link href={`/projects/${p.id}`} className="card group flex flex-col p-3 transition-colors hover:border-line-strong">
+    <Link href={projectUrl(p.id)} className="card group flex flex-col p-3 transition-colors hover:border-line-strong">
       <div className="relative">
         <Thumb src={p.thumbnail} />
         {p.duration != null && <span className="absolute right-2 bottom-2 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">{clock(p.duration)}</span>}
@@ -84,7 +85,7 @@ export function JobRow({ job, onChange, basePath = "/jobs", canRetry }: { job: J
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const live = job.status === "queued" || job.status === "running";
-  const href = basePath !== "/jobs" ? null : job.clip_id ? `/clips/${job.clip_id}` : job.project_id ? `/projects/${job.project_id}` : null;
+  const href = basePath !== "/jobs" ? null : job.clip_id ? clipUrl(job.clip_id) : job.project_id ? projectUrl(job.project_id) : null;
   const tone = ({ succeeded: "good", failed: "bad", cancelled: "neutral", queued: "accent", running: "accent" } as const)[job.status];
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">

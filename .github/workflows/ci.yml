@@ -40,7 +40,13 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements*.txt
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install FFmpeg
+        run: |
+          # The package mirror sometimes hangs, so each try has a limit.
+          for try in 1 2 3 4; do
+            sudo timeout -k 5 150 sh -c 'apt-get -o Acquire::http::Timeout=20 update && apt-get -o Acquire::http::Timeout=20 install -y --no-install-recommends ffmpeg' && exit 0
+          done
+          exit 1
       - run: pip install -r requirements-dev.txt
       - name: Lint
         run: ruff check . && ruff format --check .

@@ -2,7 +2,7 @@
 import { ArrowLeft, Download, Pause, Play, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, use, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import useSWR from "swr";
 import { useDraft, type SaveState } from "@/components/editor/draft";
 import { CaptionsPanel, ExtrasPanel, FramePanel, SoundPanel, StylePanel, TrimPanel } from "@/components/editor/panels";
@@ -11,14 +11,14 @@ import { PostPanel } from "@/components/editor/post-panel";
 import { Stage, useFonts } from "@/components/editor/stage";
 import { Button, IconButton, LinkButton, LoadError, Notice, ProgressBar, Segmented, Skeleton, Tabs, cx, useFeedback } from "@/components/ui";
 import { api, fetcher } from "@/lib/api";
+import { fileName, projectUrl } from "@/lib/edition";
 import { bytes, clock } from "@/lib/format";
 import type { FullClip, Music } from "@/lib/types";
 
 const TABS = [["trim", "Trim"], ["captions", "Captions"], ["style", "Style"], ["frame", "Frame"], ["extras", "Title & extras"], ["sound", "Sound"], ["post", "Post"]] as const;
 type Tab = (typeof TABS)[number][0];
 
-export default function ClipPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function ClipPage({ id }: { id: string }) {
   const { data, error, mutate } = useSWR<FullClip>(`/clips/${id}`, fetcher);
   if (data) return <Suspense><Editor key={id} initial={data} /></Suspense>;
   if (error) return <div className="max-lg:p-4"><LinkButton href="/clips" className="mb-4 lg:hidden">Back to clips</LinkButton><LoadError error={error} retry={() => mutate()} /></div>;
@@ -67,12 +67,12 @@ function Editor({ initial }: { initial: FullClip }) {
   return (
     <div className="flex h-dvh flex-col lg:block lg:h-auto">
       <header className="flex items-center gap-1 border-b border-line px-1.5 py-1.5 lg:mb-6 lg:gap-2 lg:border-0 lg:p-0">
-        <Link href={`/projects/${clip.project_id}`} aria-label={`Back to ${clip.project.title}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink"><ArrowLeft className="size-5" /></Link>
+        <Link href={projectUrl(clip.project_id)} aria-label={`Back to ${clip.project.title}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink"><ArrowLeft className="size-5" /></Link>
         <div className="min-w-0 flex-1"><input key={draft.title} aria-label="Clip title" defaultValue={draft.title} maxLength={200} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== draft.title) edit({ title: v }); else e.target.value = draft.title; }} className="w-full truncate rounded-lg bg-transparent px-1.5 font-semibold hover:bg-raised focus:bg-raised focus:outline-none lg:text-xl" /><SaveNote s={d.save} /></div>
         <IconButton label="Undo" onClick={undo} disabled={!d.canUndo}><Undo2 className="size-[18px]" /></IconButton>
         <IconButton label="Redo" onClick={redo} disabled={!d.canRedo} className="max-sm:hidden"><Redo2 className="size-[18px]" /></IconButton>
         {clip.job ? <Button size="sm" onClick={cancel} disabled={clip.job.cancel_requested} title="Cancel export"><span className="tabular-nums">{clip.job.status === "queued" ? "Waiting" : `${Math.round(clip.job.progress * 100)}%`}</span><span className="text-muted">Cancel</span></Button>
-          : clip.download && !changed ? <LinkButton href={clip.download} download variant="primary" className="max-lg:min-h-10"><Download className="size-4" aria-hidden />MP4</LinkButton>
+          : clip.download && !changed ? <LinkButton href={clip.download} download={fileName(clip.title, ".mp4")} variant="primary" className="max-lg:min-h-10"><Download className="size-4" aria-hidden />MP4</LinkButton>
           : <Button variant="primary" onClick={render} disabled={!clip.project.can_render} className="max-lg:min-h-10">Export</Button>}
       </header>
 
@@ -94,7 +94,7 @@ function Editor({ initial }: { initial: FullClip }) {
             {view === "rendered" && <Rendered clip={clip} changed={d.save.state !== "saved"} onRender={() => act("preview")} />}
           </div>
           <Transport player={player} start={draft.start} end={draft.end} live={view === "live"} onView={() => show(view === "live" ? "rendered" : "live")} />
-          {clip.output && <p className="text-center text-sm text-muted max-lg:hidden">{changed ? "Edited since the last export. " : `${clip.output.width}×${clip.output.height}, ${bytes(clip.size_bytes)}. `}{changed && clip.download && <a className="text-accent-ink hover:underline" href={clip.download} download>Download the last one</a>}</p>}
+          {clip.output && <p className="text-center text-sm text-muted max-lg:hidden">{changed ? "Edited since the last export. " : `${clip.output.width}×${clip.output.height}, ${bytes(clip.size_bytes)}. `}{changed && clip.download && <a className="text-accent-ink hover:underline" href={clip.download} download={fileName(clip.title, ".mp4")}>Download the last one</a>}</p>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col border-line max-lg:border-t lg:min-h-[560px]">
           <div className="max-lg:px-2"><Tabs label="Editor" value={tab} onChange={(t) => { setTab(t); if (t === "post") pause(); }} tabs={TABS.map(([value, label]) => ({ value, label }))} /></div>

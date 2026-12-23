@@ -4,6 +4,12 @@ Turns a long video into captioned vertical clips for YouTube Shorts, Instagram R
 
 ![The clip editor](docs/images/editor.png)
 
+## Use it now
+
+**https://frknfrq1234.github.io/Clipping-/** runs in your browser. No account, and your videos are never uploaded. This is the browser edition; [what it can and can't do](docs/BROWSER.md).
+
+The rest of this page is about the server edition, which adds OpenAI and Claude, Buffer posting, ChatGPT and accounts.
+
 ## What it does
 
 - **Finds moments** with OpenAI, Claude, both, or a built-in analyser that needs no API key. Each one gets a score and the reason for it.

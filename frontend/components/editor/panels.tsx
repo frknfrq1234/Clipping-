@@ -6,7 +6,8 @@ import { api } from "@/lib/api";
 import { chunkWords, hasDevanagari, retime } from "@/lib/captions";
 import { clock } from "@/lib/format";
 import type { Animation, Font, FullClip, Music, Style, Word } from "@/lib/types";
-import { Button, Empty, Field, IconButton, LinkButton, Notice, Segmented, Slider, Switch, cx, useFeedback } from "@/components/ui";
+import { Button, Empty, Field, IconButton, Notice, Segmented, Slider, Switch, cx, useFeedback } from "@/components/ui";
+import { SrtLink } from "@/components/srt-link";
 import type { Draft, DraftApi, Edit } from "./draft";
 import { useTime, type Player } from "./player";
 
@@ -113,7 +114,7 @@ export function CaptionsPanel({ clip, draft, edit, player, api: d }: P & { api: 
           })}
         </ol>
       ) : <Empty title="No captions in this clip">Nobody speaks here, or the transcript has no words for this part. You can add lines yourself at the current frame.</Empty>}
-      <div className="flex flex-wrap gap-2 pt-2"><Button size="sm" onClick={add} disabled={!space} title={space ? undefined : "Move the player to a moment without captions first"}><Plus className="size-4" aria-hidden />Add line at {clock(now - start, true)}</Button><Button size="sm" onClick={reset}><RotateCcw className="size-4" aria-hidden />Restore original</Button><LinkButton size="sm" href={`/api/clips/${clip.id}/captions.srt`} download>Download SRT</LinkButton></div>
+      <div className="flex flex-wrap gap-2 pt-2"><Button size="sm" onClick={add} disabled={!space} title={space ? undefined : "Move the player to a moment without captions first"}><Plus className="size-4" aria-hidden />Add line at {clock(now - start, true)}</Button><Button size="sm" onClick={reset}><RotateCcw className="size-4" aria-hidden />Restore original</Button><SrtLink path={`/clips/${clip.id}/captions.srt`} title={clip.title} /></div>
     </div>
   );
 }

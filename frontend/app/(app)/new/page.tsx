@@ -8,6 +8,7 @@ import { useMe } from "@/components/shell";
 import { Button, Field, LinkButton, Notice, PageHeader, Segmented, Skeleton, useFeedback } from "@/components/ui";
 import { Uploader } from "@/components/uploader";
 import { ApiError, api, errorText, fetcher } from "@/lib/api";
+import { BROWSER, projectUrl } from "@/lib/edition";
 import { clock } from "@/lib/format";
 import type { Project, Status, User } from "@/lib/types";
 
@@ -18,7 +19,7 @@ export default function NewVideoPage() {
   const { data: status } = useSWR<Status>("/status", fetcher);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="New video">Start from a file on this device, or from one of your YouTube videos.</PageHeader>
+      <PageHeader title="New video">{BROWSER ? "Your video is processed on this device and never uploaded." : "Start from a file on this device, or from one of your YouTube videos."}</PageHeader>
       {me && status ? <Form me={me} status={status} /> : <Skeleton className="h-96" />}
     </div>
   );
@@ -30,6 +31,7 @@ function Form({ me, status }: { me: User; status: Status }) {
   const [source, setSource] = useState<"upload" | "youtube">("upload");
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const [fileTitle, setFileTitle] = useState(""); // the title taken from the file name, replaced when another file is chosen
   const [url, setUrl] = useState("");
   const [yt, setYt] = useState<Preview | null>(null);
   const [looking, setLooking] = useState(false);
@@ -48,11 +50,11 @@ function Form({ me, status }: { me: User; status: Status }) {
     setBusy(true); setError(""); setExisting("");
     try {
       const p = await api<Project>("/projects", { json: { source, upload_id: uploadId, url: source === "youtube" ? url : null, title, rights_confirmed: rights, allow_duplicate, options: { ...opts, provider: opts.provider || null } } });
-      router.push(`/projects/${p.id}`);
+      router.push(projectUrl(p.id));
     } catch (e) {
       setBusy(false);
       if (e instanceof ApiError && e.code === "duplicate_project") {
-        setExisting(`/projects/${e.data?.project_id}`);
+        setExisting(projectUrl(String(e.data?.project_id)));
         if (await confirm({ title: "Add this video again?", body: e.message, action: "Add it again" })) return submit(true);
       }
       setError(errorText(e));
@@ -65,11 +67,12 @@ function Form({ me, status }: { me: User; status: Status }) {
       <Segmented label="Source" value={source} onChange={(v) => { setSource(v); setError(""); }} options={[{ value: "upload", label: "Upload a file" }, { value: "youtube", label: "YouTube link" }]} />
       {source === "upload" ? (
         <div className="space-y-5">
-          <Uploader maxMb={status.max_upload_mb} onFile={(f) => { setUploadId(null); if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")); }} onDone={setUploadId} />
+          <Uploader maxMb={status.max_upload_mb} onFile={(f) => { setUploadId(null); if (f && (!title || title === fileTitle)) { const t = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "); setTitle(t); setFileTitle(t); } }} onDone={setUploadId} />
           <p className="-mt-2 text-sm text-muted">Videos can be up to {status.max_duration_minutes} minutes long.</p>
           <Field label="Title">{(id) => <input id={id} className="field" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
         </div>
       ) : (
+        BROWSER ? <Notice title="YouTube links can't be opened here" action={<Button size="sm" onClick={() => setSource("upload")}>Choose the file</Button>}>YouTube doesn&apos;t let websites read its videos, so clips can&apos;t be made from a link. For your own video, open YouTube Studio, go to Content, open the menu next to the video and choose Download. Then add that file here.</Notice> :
         <div className="space-y-4">
           <Field label="Video link">
             {(id) => <div className="flex gap-2"><input id={id} className="field" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={(e) => { setUrl(e.target.value); setYt(null); setLinkError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (url) look(); } }} /><Button onClick={look} busy={looking} disabled={!url.trim()}>Find</Button></div>}

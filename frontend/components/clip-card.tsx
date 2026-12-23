@@ -3,6 +3,7 @@ import { Download, Pencil, Play, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { clipUrl, fileName } from "@/lib/edition";
 import { clock } from "@/lib/format";
 import type { Clip } from "@/lib/types";
 import { Thumb, clipState } from "./bits";
@@ -25,7 +26,7 @@ export function ClipCard({ clip: c, onChange }: { clip: Clip; onChange: () => vo
       </button>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/clips/${c.id}`} className="line-clamp-2 leading-snug font-medium hover:underline">{c.title}</Link>
+          <Link href={clipUrl(c.id)} className="line-clamp-2 leading-snug font-medium hover:underline">{c.title}</Link>
           {c.score != null && <span className="shrink-0 text-lg leading-none font-semibold text-accent-ink tabular-nums" title="Score out of 100">{c.score}<span className="sr-only"> out of 100</span></span>}
         </div>
         <p className="mt-1 text-sm text-muted tabular-nums">{clock(c.start)} to {clock(c.end)}, {Math.round(c.duration)}s{c.project_title && <span className="block truncate">{c.project_title}</span>}</p>
@@ -36,8 +37,8 @@ export function ClipCard({ clip: c, onChange }: { clip: Clip; onChange: () => vo
         <div className="mt-auto flex items-center justify-end gap-1.5 pt-3">
           {c.status === "failed" && !c.job && <IconButton label="Try the export again" onClick={render}><RotateCcw className="size-4" /></IconButton>}
           <IconButton label="Delete clip" onClick={remove}><Trash2 className="size-4" /></IconButton>
-          <LinkButton href={`/clips/${c.id}`} size="sm"><Pencil className="size-3.5" aria-hidden />Edit</LinkButton>
-          {c.download && <LinkButton href={c.download} size="sm" variant="primary" download><Download className="size-3.5" aria-hidden />MP4</LinkButton>}
+          <LinkButton href={clipUrl(c.id)} size="sm"><Pencil className="size-3.5" aria-hidden />Edit</LinkButton>
+          {c.download && <LinkButton href={c.download} size="sm" variant="primary" download={fileName(c.title, ".mp4")}><Download className="size-3.5" aria-hidden />MP4</LinkButton>}
         </div>
       </div>
       <Modal open={playing} onClose={() => setPlaying(false)} title={c.title}>{c.video && <video src={c.video} controls autoPlay playsInline className="mx-auto max-h-[70dvh] rounded-xl bg-black" />}</Modal>
