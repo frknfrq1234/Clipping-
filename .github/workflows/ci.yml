@@ -88,10 +88,16 @@ jobs:
           espeak-ng -s 150 -w voice.wav "Here is the thing nobody tells you about money. I lost forty thousand dollars in one year because I waited. What is the biggest mistake people make? They wait for the perfect moment. My father told me one night that the best day to start was yesterday. The second best day is today. That is the lesson I remember."
           ffmpeg -v error -f lavfi -i testsrc2=s=1280x720:r=30 -i voice.wav -shortest -c:v libx264 -preset veryfast -c:a aac speech.mp4
       - name: Sign up, upload, process, download
+        shell: bash
         run: |
-          python3 scripts/smoke.py http://localhost:3000 speech.mp4
+          python3 -u scripts/smoke.py http://localhost:3000 speech.mp4 2>&1 | tee smoke.log
           ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv smoke.mp4
           ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 smoke.mp4 | grep -qE '^(1080,1920|720,1280)'
       - name: Logs
         if: failure()
-        run: docker compose ps -a; docker compose logs --tail 200
+        run: |
+          docker compose ps -a; docker compose logs --tail 200
+          # Show the reason on the run page, without opening the log
+          annotate() { echo "::error title=$1::$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          [ -f smoke.log ] && annotate "End-to-end test" < smoke.log
+          docker compose logs --no-log-prefix worker api | grep -v ' 200 OK' | tail -40 | annotate "Server log"
