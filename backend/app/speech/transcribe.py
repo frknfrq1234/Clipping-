@@ -166,6 +166,10 @@ def _clean(words: list[dict], duration: float) -> list[dict]:
     return out
 
 
+# Whisper sometimes drops full stops but still capitalises the next sentence. "I" and names don't count.
+_STARTERS = frozenset("The This That These Those Let He She We They It But And So What Why How When Where Who If You My Our Then There Now Here Because Today Yesterday".split())
+
+
 def to_segments(words: list[dict]) -> list[dict]:
     """Sentence-like segments built from words: the unit that analysis and the UI work with."""
     out: list[dict] = []
@@ -180,7 +184,7 @@ def to_segments(words: list[dict]) -> list[dict]:
         if cur:
             gap = w["s"] - cur[-1]["e"]
             ended = cur[-1]["w"].rstrip("\"'”’)")[-1:] in ".?!।…"
-            if gap > 1.2 or (ended and (gap > 0.05 or len(cur) >= 3)) or len(cur) >= 45:
+            if gap > 1.2 or (ended and (gap > 0.05 or len(cur) >= 3)) or len(cur) >= 45 or (len(cur) >= 4 and w["w"] in _STARTERS):
                 flush()
         cur.append(w)
     flush()

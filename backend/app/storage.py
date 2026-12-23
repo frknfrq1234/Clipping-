@@ -32,10 +32,11 @@ class LocalStorage:
         self.root.mkdir(parents=True, exist_ok=True)
 
     def path(self, key: str) -> Path:
-        p = (self.root / key).resolve()
-        if not _KEY.match(key) or ".." in key or not p.is_relative_to(self.root):
-            raise AppError("bad_key", "Invalid storage key.", 400)
-        return p
+        if _KEY.fullmatch(key) and ".." not in key:
+            p = (self.root / key).resolve()
+            if p.is_relative_to(self.root):
+                return p
+        raise AppError("bad_key", "Invalid storage key.", 400)
 
     def put_file(self, src: Path, key: str, content_type: str = "") -> int:
         """Moves src into storage. Atomic, so readers never see half a file."""

@@ -12,7 +12,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 
 from . import __version__, queue, service, settings_store
 from .ai import moments as ai_moments
@@ -161,7 +161,7 @@ def transcribe_project(p: Project, ctx: Ctx, cfg, user: User, done) -> None:
     if p.options.get("skip_transcript"):
         return done("transcribe", transcript_status="skipped")
     if not p.audio_key:
-        return done("transcribe", transcript_status="no_speech", notice="This video has no audio track, so there are no captions.")
+        return done("transcribe", transcript_status="no_speech", notice="This video has no audio track, so there are no captions. Clips are chosen from movement.")
     ctx.report(0.3, "Transcribing speech")
     with session_scope() as db:
         db.get(Project, p.id).transcript_status = "processing"
@@ -538,7 +538,9 @@ def housekeeping() -> None:
 
 def refresh_posts(db, user_id: str) -> int:
     """Ask Buffer for the current state of recent posts."""
-    rows = db.scalars(select(SocialPost).where(SocialPost.user_id == user_id, SocialPost.buffer_post_id.is_not(None), SocialPost.buffer_status.not_in(("sent", "error"))).order_by(SocialPost.created_at.desc()).limit(20)).all()
+    rows = db.scalars(select(SocialPost).where(SocialPost.user_id == user_id, SocialPost.buffer_post_id.is_not(None), func.coalesce(SocialPost.buffer_status, "").not_in(("error", "removed"))).order_by(SocialPost.created_at.desc()).limit(60)).all()
+    # "sent" is final, except for reminders: those are only published once the user marks them so in Buffer.
+    rows = [r for r in rows if r.buffer_status != "sent" or (r.scheduling_type == "notification" and r.options.get("notification") != "markedAsPublished")][:20]
     if not rows:
         return 0
     api, _ = buf.for_user(db, user_id)

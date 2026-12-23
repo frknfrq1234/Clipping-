@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(tempfile.mkdtemp(prefix="viralclip-test-"))
-os.environ.update({"ENVIRONMENT": "test", "DATA_DIR": str(ROOT / "data"), "SECRET_KEY": "test-secret-key-test-secret-key-test", "APP_URL": "https://testserver", "LOG_LEVEL": "ERROR"})
+os.environ.update({"ENVIRONMENT": "test", "DATA_DIR": str(ROOT / "data"), "SECRET_KEY": "test-secret-key-test-secret-key-test", "APP_URL": "https://testserver", "LOG_LEVEL": "ERROR", "COOKIE_SAMESITE": "lax"})
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{ROOT / 'test.db'}"
 for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "BUFFER_CLIENT_ID", "SMTP_HOST", "BOOTSTRAP_ADMIN_EMAIL", "MCP_PUBLIC_URL", "YOUTUBE_API_KEY"):
     os.environ.pop(k, None)

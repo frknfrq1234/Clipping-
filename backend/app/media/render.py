@@ -74,12 +74,7 @@ def render(spec: RenderSpec, out: Path, work: Path, progress: Progress, cancel: 
 
     v = [*normalize_filters(media), f"fps={fps:g}"]
     if style.layout.mode == "fit":
-        chain = (
-            f"[0:v]{','.join(v)},split[a][b];"
-            f"[a]scale={out_w}:{out_h}:force_original_aspect_ratio=increase:flags=bilinear,crop={out_w}:{out_h},gblur=sigma={out_w / 36:.0f},eq=brightness=-0.12[bg];"
-            f"[b]scale={out_w}:{out_h}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos[fg];"
-            f"[bg][fg]overlay=(W-w)/2:(H-h)/2[v0]"
-        )
+        chain = f"[0:v]{','.join(v)},split[a][b];[a]scale={out_w}:{out_h}:force_original_aspect_ratio=increase:flags=bilinear,crop={out_w}:{out_h},gblur=sigma={out_w / 36:.0f},eq=brightness=-0.12[bg];[b]scale={out_w}:{out_h}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2[v0]"
     else:
         cy = 0.5 if style.layout.mode == "center" else style.layout.y
         y = int(min(max(cy * sh - ch / 2, 0), sh - ch))

@@ -130,8 +130,10 @@ def test_builtin_analyser_quotes_only_what_was_said():
 
 
 def test_no_transcript_uses_activity():
-    out, _, note = moments.detect([], [], [], {"audio": [0.01] * 400 + [0.5] * 100 + [0.01] * 700, "motion": [0.01] * 120}, 120, target=15, want=2)
-    assert "no transcript" in note and out
+    out, label, _ = moments.detect([], [], [], {"audio": [0.01] * 400 + [0.5] * 100 + [0.01] * 700, "motion": [0.01] * 120}, 120, target=15, want=2)
+    assert label == "builtin" and "No speech" in out[0]["reason"]
+    silent, _, _ = moments.detect([], [], [], {"audio": [], "motion": [0.1] * 60}, 60, target=15, want=2)
+    assert "loudness" not in silent[0]["reason"]
 
 
 @respx.mock
@@ -175,3 +177,22 @@ def test_platform_key_is_shared_and_personal_key_wins(admin, client):
     assert client.get("/api/providers").json()["providers"][0]["source"] == "personal"
     client.delete("/api/providers/openai")
     assert client.get("/api/providers").json()["providers"][0]["source"] == "platform"
+
+
+def test_builtin_reasons_describe_the_real_opening():
+    late = [{"s": 0, "e": 9, "text": "We spent the morning walking around the old market looking at prices and then nobody talks about the rent"}, {"s": 9, "e": 14, "text": "It was quiet."}]
+    _, _, why = heuristics.score_window(late, [], [], (-30.0, 2.0))
+    assert "opens with a hook" not in why.lower() and "further in" in why
+    _, _, why = heuristics.score_window([{"s": 0, "e": 4, "text": "Nobody talks about the rent."}, late[1]], [], [], (-30.0, 2.0))
+    assert "opens with a hook" in why.lower()
+
+
+def test_builtin_title_comes_from_the_first_half():
+    segs = [{"s": 0, "e": 10, "text": "Rent went up by 40% in one year."}, {"s": 10, "e": 20, "text": "We had to move twice."}, {"s": 20, "e": 40, "text": "Let me tell you the secret my father told me the night he died."}]
+    assert heuristics.title_from(segs) == "Rent went up by 40% in one year"
+
+
+def test_builtin_captions_do_not_repeat_a_line():
+    c = social.builtin("What is the biggest mistake people make with money? They wait.", "What is the biggest mistake people make with money?")
+    for p in ("instagram", "facebook"):
+        assert c[p].count("biggest mistake people") == 1

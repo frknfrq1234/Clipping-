@@ -39,7 +39,7 @@ def install_handlers(app: FastAPI) -> None:
         fields = {}
         for e in exc.errors():
             loc = [str(p) for p in e["loc"] if p not in ("body", "query", "path")]
-            fields[".".join(loc) or "request"] = e["msg"].removeprefix("Value error, ")
+            fields[".".join(loc) or "request"] = e["msg"].removeprefix("Value error, ").replace("Input should be", "must be")
         name, first = next(iter(fields.items()), ("request", "Invalid input."))
         return JSONResponse(_body("invalid_input", f"{name.replace('_', ' ').capitalize()}: {first}", request, fields=fields), 422)
 

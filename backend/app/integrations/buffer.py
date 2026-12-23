@@ -138,7 +138,7 @@ class Buffer:
             code = str((errs[0].get("extensions") or {}).get("code", ""))
             msg = str(errs[0].get("message", "unknown error"))
             if code in ("UNAUTHORIZED", "UNAUTHENTICATED"):
-                raise AppError("buffer_auth_failed", f"Buffer rejected the saved credentials. {RECONNECT}", 409)
+                raise AppError("buffer_auth_failed", f"Buffer rejected the connection. {RECONNECT}", 409)
             if code == "FORBIDDEN":
                 raise AppError("buffer_forbidden", f"Your Buffer key isn't allowed to do this: {msg}. Create a key that includes the posts, account and assets permissions.", 409)
             if code == "RATE_LIMIT_EXCEEDED":
@@ -154,7 +154,7 @@ class Buffer:
         except ValueError:
             j = {}
         if r.status_code == 401:
-            raise AppError("buffer_auth_failed", f"Buffer rejected the saved credentials: the key is wrong, expired or revoked. {RECONNECT}", 409)
+            raise AppError("buffer_auth_failed", f"Buffer rejected the key: it is wrong, expired or revoked. {RECONNECT}", 409)
         if r.status_code == 403:
             missing = ", ".join(j.get("requiredScopes", [])) if isinstance(j, dict) else ""
             raise AppError("buffer_forbidden", f"Your Buffer key is missing a permission{f' ({missing})' if missing else ''}. In Buffer, go to Settings → API and create a key that includes assets:read, assets:write, posts:read, posts:write and account:read.", 409)
@@ -305,5 +305,3 @@ ASSET_TTL = timedelta(days=6)  # Buffer deletes unattached assets after seven da
 
 def asset_reusable(asset_id: str | None, uploaded_at) -> bool:
     return bool(asset_id and uploaded_at and uploaded_at > utcnow() - ASSET_TTL)
-
-

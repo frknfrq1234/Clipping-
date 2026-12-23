@@ -141,7 +141,20 @@ def buffer_view(db: Session, user: User) -> dict:
 def refresh_channels(db: Session, cred: Credential, api: buf.Buffer) -> None:
     acct = api.account()
     chans = [
-        {"id": c["id"], "name": c.get("displayName") or c.get("name") or c["service"], "service": c["service"], "type": c.get("type"), "avatar": c.get("avatar"), "organization_id": c["organizationId"], "organization_name": c.get("organizationName"), "disconnected": bool(c.get("isDisconnected")), "locked": bool(c.get("isLocked")), "queue_paused": bool(c.get("isQueuePaused")), "scheduling": buf.allowed_scheduling(c), "supported": c["service"] in ("youtube", "instagram", "facebook", "tiktok")}
+        {
+            "id": c["id"],
+            "name": c.get("displayName") or c.get("name") or c["service"],
+            "service": c["service"],
+            "type": c.get("type"),
+            "avatar": c.get("avatar"),
+            "organization_id": c["organizationId"],
+            "organization_name": c.get("organizationName"),
+            "disconnected": bool(c.get("isDisconnected")),
+            "locked": bool(c.get("isLocked")),
+            "queue_paused": bool(c.get("isQueuePaused")),
+            "scheduling": buf.allowed_scheduling(c),
+            "supported": c["service"] in ("youtube", "instagram", "facebook", "tiktok"),
+        }
         for o in acct.get("organizations") or []
         for c in ({**x, "organizationName": o.get("name")} for x in api.channels(o["id"]))
     ]
@@ -164,7 +177,12 @@ def buffer_connect(body: BufferKey, db: DB, user: CurrentUser):
     limiter.check(f"buffer:{user.id}", 15, 600)
     key = body.key.strip()
     api = buf.Buffer(key)
-    acct = api.account()  # raises with Buffer's own reason when the key is wrong
+    try:
+        acct = api.account()
+    except AppError as e:
+        if e.code == "buffer_auth_failed":  # nothing is saved yet, so "reconnect" would be the wrong advice
+            raise AppError(e.code, "Buffer rejected this key. Check that it was copied completely and hasn't been revoked.", e.status) from e
+        raise
     if not acct.get("id"):
         raise AppError("buffer_auth_failed", "Buffer didn't return an account for this key.", 409)
     cred = buf.credential(db, user.id) or Credential(user_id=user.id, owner_key=user.id, provider="buffer")

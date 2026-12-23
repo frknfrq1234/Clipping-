@@ -178,8 +178,6 @@ def detect(providers: list[Provider], segments: list[dict], words: list[dict], s
             note = f"{problems[0]} The built-in analyser was used instead, which looks for measurable signals and does not understand meaning."
         elif used:
             note = f"{' and '.join(NAMES[u] for u in used)} found no strong moments, so the built-in analyser made these suggestions."
-        elif not segments:
-            note = "There is no transcript for this video, so moments were chosen from loudness and movement only."
         cands = [{**m, "provider": "builtin"} for m in heuristics.find(segments, signals, target, duration)]
         used = ["builtin"]
     fitted = [f for m in cands if (f := fit(m, segments, words, target, duration))]

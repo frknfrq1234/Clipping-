@@ -19,3 +19,5 @@ backend/data/
 backend/*.db*
 *.log
 .DS_Store
+frontend/AGENTS.md
+smoke.mp4

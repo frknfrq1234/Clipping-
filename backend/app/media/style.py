@@ -118,6 +118,24 @@ def chunk_words(words: list[dict], max_words: int, max_gap: float = 0.7, max_cha
     return out
 
 
+def line_breaks(widths: list[float], space: float, limit: float) -> set[int]:
+    """Indices after which to break a caption, keeping lines within the limit and balanced. Mirrored in captions.ts."""
+    n = len(widths)
+    if sum(widths) + space * (n - 1) <= limit:
+        return set()
+    best = min(range(n - 1), key=lambda i: abs(sum(widths[: i + 1]) - sum(widths[i + 1 :])), default=None)
+    if best is not None and max(sum(widths[: best + 1]) + space * best, sum(widths[best + 1 :]) + space * (n - best - 2)) <= limit:
+        return {best}
+    out, cur = set(), 0.0
+    for i, w in enumerate(widths):
+        if cur and cur + space + w > limit:
+            out.add(i - 1)
+            cur = w
+        else:
+            cur += (space if cur else 0) + w
+    return out
+
+
 def has_devanagari(text: str) -> bool:
     return any("\u0900" <= c <= "\u097f" for c in text)
 

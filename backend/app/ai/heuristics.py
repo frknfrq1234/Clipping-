@@ -22,7 +22,9 @@ LEX = {
 NUMBERS = re.compile(r"[$€£₹]\s?\d|\b\d[\d,.]*\s?%?|\b(hundred|thousand|million|billion|percent|lakh|crore)\b", re.I)
 DULL = re.compile(r"\b(welcome back|thank you for (listening|watching)|subscribe|newsletter|schedule|website|settings page|show notes|next episode|sponsor\w*|as usual|quick update|housekeeping|that is all|that's all)\b", re.I)
 LABEL = {"surprising": "Surprising", "emotional": "Emotional", "funny": "Funny", "story": "Story", "insight": "Key insight", "question": "Question & answer", "hook": "Strong hook", "energy": "High energy", "visual": "Visual action"}
-STOP = set("the a an and or but if then so of to in on at for with from by is are was were be been being it its this that these those i you he she we they me him her us them my your his our their as not no do does did have has had will would can could should just about what who which when where why how there here all any some more most very really also than too into out up down over again one two because get got go going like know think say said tell told thing things people make made even still only every never first happened happen anything something everything nothing someone anyone everyone want wanted need needed ever told same much many well back come came take took start started today year years week month feel last next right around while been being before away built build find found today".split())
+STOP = set(
+    "the a an and or but if then so of to in on at for with from by is are was were be been being it its this that these those i you he she we they me him her us them my your his our their as not no do does did have has had will would can could should just about what who which when where why how there here all any some more most very really also than too into out up down over again one two because get got go going like know think say said tell told thing things people make made even still only every never first happened happen anything something everything nothing someone anyone everyone want wanted need needed ever told same much many well back come came take took start started today year years week month feel last next right around while been being before away built build find found today".split()
+)
 
 
 def tokens(text: str) -> list[str]:
@@ -37,14 +39,17 @@ def keywords(text: str, n: int = 6) -> list[str]:
 def score_window(segs: list[dict], energy: list[float], motion: list[float], base: tuple[float, float]) -> tuple[int, str, str]:
     """(score 0-100, category, reason) for a run of consecutive sentences."""
     text = " ".join(s["text"] for s in segs)
-    first = " ".join(s["text"] for s in segs[:2])
+    # "Opens with" has to be true of what a viewer hears first, not of a line buried in a long sentence.
+    opening = " ".join(text.split()[:12])
     n = max(1, len(tokens(text)))
     facts: list[tuple[float, str, str]] = []
 
-    if m := HOOKS.search(first):
+    if m := HOOKS.search(opening):
         facts.append((17, "hook", f"opens with a hook (“{m.group(0).strip()}”)"))
     elif "?" in segs[0]["text"]:
         facts.append((13, "question", "opens with a question"))
+    elif m := HOOKS.search(text):
+        facts.append((6, "hook", f"has a hook line further in (“{m.group(0).strip()}”)"))
     qa = any("?" in a["text"] and "?" not in b["text"] for a, b in zip(segs, segs[1:], strict=False))
     if qa:
         facts.append((8, "question", "asks a question and answers it"))
@@ -121,7 +126,7 @@ def _activity_only(energy, motion, target, duration) -> list[dict]:
     out = []
     for a in range(0, max(1, n - t + 1), max(1, t // 4)):
         mv, ev = statistics.fmean(m[a : a + t]) / peak_m, statistics.fmean(e[a : a + t]) / peak_e
-        out.append({"start": float(a), "end": float(min(duration, a + t)), "score": int(20 + 35 * mv + 25 * ev), "category": "Visual action", "reason": f"No speech here. Picked on activity: movement {mv:.0%} and loudness {ev:.0%} of this video's peak.", "title": f"Highlight at {a // 60}:{a % 60:02d}", "hook": ""})
+        out.append({"start": float(a), "end": float(min(duration, a + t)), "score": int(20 + 35 * mv + 25 * ev), "category": "Visual action", "reason": f"No speech here. Picked on activity: movement {mv:.0%}{f' and loudness {ev:.0%}' if any(e) else ''} of this video's peak.", "title": f"Highlight at {a // 60}:{a % 60:02d}", "hook": ""})
     return out
 
 
@@ -139,10 +144,18 @@ def _best_line(segs: list[dict]) -> str:
     return max((s["text"] for s in segs), key=rate)
 
 
+def _early(segs: list[dict]) -> list[dict]:
+    """The part a title should describe: sentences that begin in the first half of the clip."""
+    if len(segs) < 3 or "s" not in segs[0]:
+        return segs
+    mid = (segs[0]["s"] + segs[-1]["e"]) / 2
+    return [s for s in segs if s["s"] < mid]
+
+
 def title_from(segs: list[dict]) -> str:
-    return _trim(_best_line(segs), 80)
+    return _trim(_best_line(_early(segs)), 80)
 
 
 def hook_from(segs: list[dict]) -> str:
     first = segs[0]["text"]
-    return _trim(first if len(first) >= 12 and (HOOKS.search(first) or "?" in first) else _best_line(segs), 60)
+    return _trim(first if len(first) >= 12 and (HOOKS.search(first) or "?" in first) else _best_line(_early(segs)), 60)

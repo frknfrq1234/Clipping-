@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0a0e;
+  --panel: #131118;
+  --raised: #1b1822;
+  --line: #2a2634;
+  --line-strong: #3d374b;
+  --ink: #f2f0f6;
+  --muted: #a8a2b6;
+  --faint: #8a8399;
+  --accent: #7c4dff;
+  --accent-hover: #8d64ff;
+  --accent-ink: #b9a1ff;
+  --accent-soft: #211a38;
+  --good: #63d3a0;
+  --warn: #f0bd5b;
+  --bad: #ff8f8f;
+  --bad-soft: #2f171c;
+  --warn-soft: #2a2114;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5f8;
+  --panel: #ffffff;
+  --raised: #f0eef4;
+  --line: #e0dce8;
+  --line-strong: #c6bfd4;
+  --ink: #17141f;
+  --muted: #5c556b;
+  --faint: #6f677f;
+  --accent: #6a38f0;
+  --accent-hover: #5a2bd6;
+  --accent-ink: #5a2bd6;
+  --accent-soft: #ece6ff;
+  --good: #0f7a4d;
+  --warn: #8a5a00;
+  --bad: #b3261e;
+  --bad-soft: #fdeceb;
+  --warn-soft: #fdf3dc;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 0.18s ease-out both;
+  --animate-pop: pop 0.07s ease-out both;
+  @keyframes pop {
+    to { transform: scale(1.09); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+  }
+}
+
+@layer base {
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body { @apply bg-bg text-ink font-sans antialiased; min-height: 100dvh; }
+  button, [role="button"], label, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  ::selection { background: var(--accent); color: #fff; }
+  /* iOS zooms into inputs whose text is smaller than 16px. */
+  @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+}
+
+@layer components {
+  .field { @apply w-full min-h-11 rounded-xl border border-line bg-raised px-3.5 py-2.5 text-[15px] text-ink placeholder:text-faint transition-colors hover:border-line-strong focus:border-accent focus:outline-none disabled:opacity-60; }
+  .card { @apply rounded-2xl border border-line bg-panel; }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+}
+
+input[type="range"] { appearance: none; height: 28px; background: transparent; width: 100%; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--line-strong) var(--fill, 50%)); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 9px; background: var(--line-strong); }
+input[type="range"]::-moz-range-progress { height: 4px; border-radius: 9px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
+input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
+input[type="color"] { appearance: none; border: 0; padding: 0; background: none; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 1px solid var(--line-strong); border-radius: 10px; }

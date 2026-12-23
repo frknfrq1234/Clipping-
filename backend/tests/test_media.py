@@ -5,6 +5,7 @@ Speech recognition is swapped for a fixed transcript; test_whisper covers the re
 import json
 import os
 import subprocess
+from pathlib import Path
 
 import factories as f
 import pytest
@@ -206,9 +207,23 @@ def test_caption_overlay_is_injection_safe():
     assert "{\\p1}" not in ass and "{\\an9}" not in ass and "\\AN9" not in ass
 
 
+def test_unpunctuated_sentences_are_split_at_capitals():
+    from app.speech.transcribe import to_segments
+
+    text = "It took eleven months The office moved last month Let me tell you a story about Paul and I agree"
+    words = [{"w": w, "s": i * 0.3, "e": i * 0.3 + 0.28} for i, w in enumerate(text.split())]
+    assert [s["text"] for s in to_segments(words)] == ["It took eleven months", "The office moved last month", "Let me tell you a story about Paul and I agree"]
+
+
+def test_line_breaks_match_the_shared_vectors():
+    from app.media.style import line_breaks
+
+    for case in json.loads((Path(__file__).parent / "break_vectors.json").read_text()):
+        assert sorted(line_breaks(case["widths"], case["space"], case["limit"])) == case["breaks"]
+
+
 def test_chunking_matches_the_shared_vectors():
     """The browser preview has its own copy of this function; both must pass the same cases."""
-    from pathlib import Path
 
     for case in json.loads((Path(__file__).parent / "caption_vectors.json").read_text()):
         assert [[w["w"] for w in c] for c in chunk_words(case["words"], case["max_words"])] == case["chunks"]

@@ -40,11 +40,7 @@ def claim(db: Session, worker_id: str) -> Job | None:
         if cand is None:
             db.rollback()
             return None
-        res = db.execute(
-            update(Job)
-            .where(Job.id == cand, Job.status == "queued")
-            .values(status="running", locked_by=worker_id, heartbeat_at=now, started_at=now, attempts=Job.attempts + 1, error_code=None, error_message=None, stage="Starting")
-        )
+        res = db.execute(update(Job).where(Job.id == cand, Job.status == "queued").values(status="running", locked_by=worker_id, heartbeat_at=now, started_at=now, attempts=Job.attempts + 1, error_code=None, error_message=None, stage="Starting"))
         db.commit()
         if res.rowcount == 1:
             return db.get(Job, cand, populate_existing=True)

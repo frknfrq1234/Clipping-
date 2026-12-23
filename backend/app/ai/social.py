@@ -55,11 +55,21 @@ def builtin(transcript: str, title: str, hook: str = "") -> dict:
     tags = kws + ["shorts"]
     line = " ".join(f"#{t}" for t in tags[:4])
     question = next((s for s in sents if s.endswith("?")), "")
+    title = title or heuristics.title_from(segs)
+
+    def lines(*parts: str) -> str:
+        """Joins the parts that add something: short clips often have one sentence as title, question and description."""
+        kept: list[str] = []
+        for part in parts:
+            if part and not any(part.lower().rstrip(".") in k.lower() for k in kept):
+                kept.append(part)
+        return "\n\n".join(kept)
+
     return {
         **clean({
-            "title": title or heuristics.title_from(segs), "description": desc, "hashtags": tags, "hook": hook or heuristics.hook_from(segs),
-            "youtube": f"{desc}\n\n{line}", "instagram": f"{title}\n\n{question or desc}\n\n{' '.join('#' + t for t in tags if t != 'shorts')} #reels",
-            "facebook": f"{title}. {question}".strip(), "tiktok": heuristics._trim(title, 90) + " " + " ".join("#" + t for t in kws[:4]),
+            "title": title, "description": desc, "hashtags": tags, "hook": hook or heuristics.hook_from(segs),
+            "youtube": f"{desc}\n\n{line}", "instagram": lines(title, question or desc, " ".join("#" + t for t in tags if t != "shorts") + " #reels"),
+            "facebook": lines(title, question or desc), "tiktok": heuristics._trim(title, 90) + " " + " ".join("#" + t for t in kws[:4]),
         }),
         "source": "builtin",
     }  # fmt: skip

@@ -146,7 +146,6 @@ class Auth:
 # --- helpers ---------------------------------------------------------------------------------------------
 
 
-
 async def _as_user(scope: str, fn: Callable, *args) -> Any:
     tok = get_access_token()
     if tok is None or not tok.subject:
@@ -358,5 +357,3 @@ def build_app():
         transport_security=TransportSecuritySettings(validate_host=False, allowed_origins=[*s.allowed_origins, s.mcp_url, "https://chatgpt.com", "https://claude.ai"]),
     )  # fmt: skip
     return server, app
-
-

@@ -2,7 +2,7 @@
 
 import re
 
-from .style import FONTS, ClipStyle, chunk_words, em_scale, has_devanagari, text_width
+from .style import FONTS, ClipStyle, chunk_words, em_scale, has_devanagari, line_breaks, text_width
 
 W, H = 1080, 1920
 SAFE_W = W - 140
@@ -120,20 +120,4 @@ def build_ass(words: list[dict], style: ClipStyle, start: float, end: float) -> 
 
 
 def _breaks(texts: list[str], font: str, size: float) -> set[int]:
-    """Indices after which to break the line, keeping lines within the safe width and balanced."""
-    space = text_width(" ", font, size)
-    widths = [text_width(t, font, size) for t in texts]
-    total = sum(widths) + space * (len(texts) - 1)
-    if total <= SAFE_W:
-        return set()
-    best = min(range(len(texts) - 1), key=lambda i: abs(sum(widths[: i + 1]) - sum(widths[i + 1 :])), default=None)
-    if best is not None and max(sum(widths[: best + 1]) + space * best, sum(widths[best + 1 :]) + space * (len(texts) - best - 2)) <= SAFE_W:
-        return {best}
-    out, cur = set(), 0.0
-    for i, w in enumerate(widths):
-        if cur and cur + space + w > SAFE_W:
-            out.add(i - 1)
-            cur = w
-        else:
-            cur += (space if cur else 0) + w
-    return out
+    return line_breaks([text_width(t, font, size) for t in texts], text_width(" ", font, size), SAFE_W)
