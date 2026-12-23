@@ -1,0 +1,3 @@
+# Optional. Only needed if an administrator turns on importing from YouTube links.
+# Read docs/YOUTUBE.md first: YouTube's terms restrict downloading.
+yt-dlp[default]==2026.12.12

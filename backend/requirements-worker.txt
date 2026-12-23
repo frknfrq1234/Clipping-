@@ -1,0 +1,3 @@
+# The processing worker: everything the API needs, plus local speech recognition.
+-r requirements.txt
+faster-whisper==1.2.1

@@ -1,0 +1,28 @@
+[project]
+name = "viralclip-backend"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 400
+target-version = "py311"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+ignore = [
+  "E501", "E731",
+  "S101",         # asserts state internal invariants
+  "S603", "S607", # subprocess calls use argument lists, never a shell
+  "B008",         # FastAPI's Depends/Query defaults
+  "S110",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+markers = ["media: needs FFmpeg and renders real video"]
