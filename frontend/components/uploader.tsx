@@ -2,6 +2,7 @@
 import { FileVideo, UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { errorText, uploadVideo, type Progress } from "@/lib/api";
+import { BROWSER } from "@/lib/edition";
 import { bytes, span } from "@/lib/format";
 import { Button, Notice, ProgressBar, cx } from "./ui";
 
@@ -45,14 +46,14 @@ export function Uploader({ maxMb, onDone, onFile }: { maxMb: number; onDone: (id
           className={cx("flex w-full flex-col items-center rounded-2xl border border-dashed px-6 py-12 text-center transition-colors", over ? "border-accent bg-accent-soft" : "border-line-strong hover:border-accent")}>
           <UploadCloud className="mb-3 size-8 text-accent-ink" aria-hidden />
           <span className="font-medium">Choose a video</span>
-          <span className="mt-1 text-sm text-muted">MP4, MOV, MKV, WebM or AVI, up to {bytes(maxMb * 1024 * 1024)}</span>
+          <span className="mt-1 text-sm text-muted">{BROWSER ? "MP4, MOV, MKV or WebM" : "MP4, MOV, MKV, WebM or AVI"}, up to {bytes(maxMb * 1024 * 1024)}</span>
         </button>
       ) : (
         <div className="rounded-2xl border border-line bg-raised p-4">
           <div className="flex items-center gap-3"><FileVideo className="size-5 shrink-0 text-accent-ink" aria-hidden /><p className="min-w-0 flex-1 truncate font-medium">{file.name}</p><Button size="sm" variant="ghost" onClick={reset}>{busy ? "Cancel" : "Change"}</Button></div>
           {p && !error && (
-            <div className="mt-3 space-y-2"><ProgressBar value={finished ? 1 : p.sent / p.total} label="Upload" />
-              <p className="text-sm text-muted tabular-nums" aria-live="polite">{finished ? `Uploaded, ${bytes(file.size)}` : p.retrying ? "Connection lost. Trying to continue…" : `${bytes(p.sent)} of ${bytes(p.total)}${p.perSecond > 0 ? `, about ${span((p.total - p.sent) / p.perSecond)} left` : ""}`}</p></div>
+            <div className="mt-3 space-y-2">{!BROWSER && <ProgressBar value={finished ? 1 : p.sent / p.total} label="Upload" />}
+              <p className="text-sm text-muted tabular-nums" aria-live="polite">{BROWSER ? (finished ? `Ready, ${bytes(file.size)}. It stays on this device.` : "Checking the video…") : finished ? `Uploaded, ${bytes(file.size)}` : p.retrying ? "Connection lost. Trying to continue…" : `${bytes(p.sent)} of ${bytes(p.total)}${p.perSecond > 0 ? `, about ${span((p.total - p.sent) / p.perSecond)} left` : ""}`}</p></div>
           )}
           {error && <div className="mt-3"><Notice tone="bad" action={<Button size="sm" onClick={() => start(file)}>Try again</Button>}>{error}</Notice></div>}
         </div>

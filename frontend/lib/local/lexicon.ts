@@ -1,0 +1,13 @@
+// Word lists of the built-in analyser. Kept equal to backend/app/ai/heuristics.py by tests/parity.test.ts.
+export const HOOKS = /\b(here'?s (the thing|why|how|what)|here is (the thing|why|how|what)|nobody (tells|talks|knows)|no one (tells|talks|knows)|the (truth|secret|problem|biggest|worst|best|reason|key)|let me tell you|what if|imagine|did you know|have you ever|i (almost|nearly|never|lost|quit|made)|this is (why|how|what)|stop |never |the one thing|turns out|you won'?t believe|most people|everyone thinks|i was wrong)\b/i;
+export const LEX = {
+  surprising: /\b(shock\w*|surpris\w*|unbelievable|crazy|insane|incredible|unexpected\w*|secret\w*|turns out|actually|suddenly|weird|strange|mind[- ]?blow\w*|wow|no way)\b/gi,
+  emotional: /\b(cr(y|ied|ying)|tears?|love\w*|hate\w*|afraid|fear\w*|scared|died|death|heartbr\w*|proud|grateful|ashamed|lonely|hurt\w*|regret\w*|mother|father|mom|dad|family)\b/gi,
+  funny: /\b(laugh\w*|haha\w*|joke\w*|funny|hilarious|ridiculous|lol|stupid)\b|\[laughter\]/gi,
+  story: /\b(story|one day|years? ago|when i was|i remember|the night|that day|then (he|she|they|i)|he told me|she told me|and then)\b/gi,
+  insight: /\b(because|the reason|mistake\w*|lesson\w*|learn(ed|t)?|important\w*|should|must|need to|the key|strategy|tips?|steps?|habit\w*|how to)\b/gi,
+};
+export const NUMBERS = /[$€£₹]\s?\d|\b\d[\d,.]*\s?%?|\b(hundred|thousand|million|billion|percent|lakh|crore)\b/gi;
+export const DULL = /\b(welcome back|thank you for (listening|watching)|subscribe|newsletter|schedule|website|settings page|show notes|next episode|sponsor\w*|as usual|quick update|housekeeping|that is all|that's all)\b/gi;
+export const LABEL: Record<string, string> = {"surprising": "Surprising", "emotional": "Emotional", "funny": "Funny", "story": "Story", "insight": "Key insight", "question": "Question & answer", "hook": "Strong hook", "energy": "High energy", "visual": "Visual action"};
+export const STOP = new Set("a about again all also an and any anyone anything are around as at away back be because been before being build built but by came can come could did do does down even ever every everyone everything feel find first for found from get go going got had happen happened has have he her here him his how i if in into is it its just know last like made make many me month more most much my need needed never next no not nothing of on one only or our out over people really right said same say she should so some someone something start started still take tell than that the their them then there these they thing things think this those to today told too took two up us very want wanted was we week well were what when where which while who why will with would year years you your".split(" "));

@@ -5,7 +5,20 @@ import type { NextConfig } from "next";
 const backend = (process.env.BACKEND_URL ?? (process.env.VERCEL ? "" : "http://localhost:8000")).replace(/\/+$/, "");
 const paths = ["/api/:path*", "/mcp", "/authorize", "/token", "/register", "/revoke", "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/:path*"];
 
-const config: NextConfig = {
+// NEXT_PUBLIC_EDITION=browser builds a static site instead, for GitHub Pages: see lib/edition.ts and docs/BROWSER.md.
+// Pages named page.server.tsx or page.browser.tsx belong to one edition only.
+const browser: NextConfig = {
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
+  trailingSlash: true,
+  devIndicators: false,
+  allowedDevOrigins: (process.env.DEV_ORIGINS ?? "").split(",").filter(Boolean),
+  env: { BACKEND_CONFIGURED: "" },
+  pageExtensions: ["browser.tsx", "tsx"],
+};
+
+const server: NextConfig = {
+  pageExtensions: ["server.tsx", "tsx"],
   output: "standalone",
   poweredByHeader: false,
   devIndicators: false,
@@ -30,4 +43,4 @@ const config: NextConfig = {
     ];
   },
 };
-export default config;
+export default process.env.NEXT_PUBLIC_EDITION === "browser" ? browser : server;

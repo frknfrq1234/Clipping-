@@ -1,3 +1,4 @@
+import { BROWSER } from "./edition";
 import type { UploadState } from "./types";
 
 export class ApiError extends Error {
@@ -10,6 +11,7 @@ export const errorText = (e: unknown) => (e instanceof Error ? e.message : "Some
 type Options = { method?: string; json?: unknown; body?: BodyInit; signal?: AbortSignal };
 
 export async function api<T = unknown>(path: string, { method, json, body, signal }: Options = {}): Promise<T> {
+  if (BROWSER) return (await import("./local/backend")).handle<T>(path, { method, json, body });
   let res: Response;
   try {
     res = await fetch("/api" + path, {
@@ -54,9 +56,17 @@ async function fingerprint(file: File): Promise<string> {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** A file made from a text reply. The server names it itself; here the name is given. */
+export async function saveText(path: string, name: string) {
+  const url = URL.createObjectURL(new Blob([await api<string>(path)], { type: "application/x-subrip" }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export type Progress = { sent: number; total: number; perSecond: number; retrying: boolean };
 
 export async function uploadVideo(file: File, onProgress: (p: Progress) => void, signal: AbortSignal): Promise<string> {
+  if (BROWSER) return (await import("./local/backend")).pick(file, await fingerprint(file), onProgress, signal);
   let up = await api<UploadState>("/uploads", { json: { filename: file.name, size: file.size, fingerprint: await fingerprint(file) }, signal });
   const started = performance.now();
   const from = up.received;

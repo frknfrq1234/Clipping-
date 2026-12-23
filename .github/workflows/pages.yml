@@ -1,0 +1,72 @@
+# Builds the browser edition, tries it in Chrome with the real speech models, and publishes it on GitHub Pages.
+name: Website
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test the website
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v6
+        with:
+          path: frontend/public/models/onnx-community
+          key: speech-models-${{ hashFiles('frontend/browser/prepare.mjs') }}
+      - run: npm run build:browser
+      - name: Try it in Chrome
+        run: |
+          node browser/serve.mjs 4000 & sleep 2
+          set -o pipefail
+          URL=http://localhost:4000$NEXT_PUBLIC_BASE_PATH/
+          node browser/e2e.mjs $URL browser/test/speech.mp4 fast "money father yesterday lesson" 2>&1 | tee /tmp/e2e.log
+          node browser/e2e.mjs $URL browser/test/speech.mp4 accurate "money father yesterday lesson" 2>&1 | tee -a /tmp/e2e.log
+      - name: Show the result
+        if: always()
+        run: |
+          [ -f /tmp/e2e.log ] || exit 0
+          msg=$(tail -c 6000 /tmp/e2e.log | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+          echo "::notice title=Browser test::$msg"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: frontend/out
+
+  publish:
+    name: Publish
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

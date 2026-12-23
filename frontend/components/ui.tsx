@@ -25,9 +25,9 @@ export function Button({ variant = "secondary", size = "md", busy, className, ch
     </button>
   );
 }
-export function LinkButton({ href, variant = "secondary", size = "md", className, children, download }: { href: string; variant?: Variant; size?: "sm" | "md"; className?: string; children: ReactNode; download?: boolean }) {
+export function LinkButton({ href, variant = "secondary", size = "md", className, children, download }: { href: string; variant?: Variant; size?: "sm" | "md"; className?: string; children: ReactNode; download?: boolean | string }) {
   const c = buttonClass(variant, size, className);
-  return href.startsWith("/api") || href.startsWith("http") ? <a href={href} download={download || undefined} className={c} {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{children}</a> : <Link href={href} className={c}>{children}</Link>;
+  return /^(\/api|http|blob:)/.test(href) ? <a href={href} download={download || undefined} className={c} {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{children}</a> : <Link href={href} className={c}>{children}</Link>;
 }
 export function IconButton({ label, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (

@@ -21,3 +21,4 @@ backend/*.db*
 .DS_Store
 frontend/AGENTS.md
 smoke.mp4
+frontend/public/
