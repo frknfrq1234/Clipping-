@@ -35,7 +35,7 @@ def call(method: str, path: str, body=None, raw: bytes | None = None):
             if "set-cookie" in r.headers:
                 cookie = r.headers["set-cookie"].split(";")[0]
             out = r.read()
-            return json.loads(out) if "json" in r.headers.get("content-type", "") else out
+            return json.loads(out) if out and "json" in r.headers.get("content-type", "") else out
     except urllib.error.HTTPError as e:
         sys.exit(f"FAILED {method} {path}: HTTP {e.code} {e.read().decode(errors='replace')[:500]}")
 
