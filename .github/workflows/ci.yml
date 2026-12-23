@@ -116,9 +116,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: shellcheck scripts/install.sh
-      - name: Install, the way the documentation says
+      - name: Install, the way a cloud provider runs it at first boot
         shell: bash
-        run: cat scripts/install.sh | sudo -E bash 2>&1 | tee install.log
+        run: cat scripts/install.sh | sudo -E env -u HOME setsid -w bash 2>&1 | tee install.log
       - name: The administrator can sign in over HTTPS
         run: |
           jq -n '{email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD}' |

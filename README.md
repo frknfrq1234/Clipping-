@@ -28,7 +28,9 @@ docker compose up -d --build
 
 Open http://localhost:3000 and create an account. **The first account becomes the administrator.**
 
-For a public server with HTTPS, Vercel, hosted databases, API keys, Buffer and ChatGPT, see **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. The web app alone (for example on Vercel) can't process video. It needs the API and a worker running somewhere.
+**To put it online for free,** follow [docs/ORACLE.md](docs/ORACLE.md).
+
+For other servers, Vercel, hosted databases, API keys, Buffer and ChatGPT, see **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. The web app alone (for example on Vercel) can't process video. It needs the API and a worker running somewhere.
 
 ## Develop without Docker
 

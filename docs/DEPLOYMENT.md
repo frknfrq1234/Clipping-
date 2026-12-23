@@ -13,6 +13,16 @@ The API and worker can't run on Vercel or similar serverless hosts: video proces
 
 **Size:** 2 CPU cores and 4 GB RAM is a workable minimum with the default `small` speech model. On a machine like that, a two-minute test video took about 65 seconds to analyse, and a 30-second clip about 19 seconds to export. More cores help directly. Allow disk for the originals: roughly 1 GB per hour of 1080p video.
 
+## Quickest: one command on a new server
+
+On a fresh Ubuntu or Debian server with ports 80 and 443 open:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/frknfrq1234/Clipping-/main/scripts/install.sh | sudo bash
+```
+
+It installs Docker, creates the secrets and an administrator account, starts everything, and sets up HTTPS on a free address or on your own `DOMAIN`. Run it again to update. For a free server, follow **[ORACLE.md](ORACLE.md)** step by step.
+
 ## Option A: one server with Docker
 
 1. Install Docker, then:

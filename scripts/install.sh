@@ -13,6 +13,7 @@ REPO=${VIRALCLIP_REPO:-https://github.com/frknfrq1234/Clipping-.git}
 REF=${VIRALCLIP_REF:-main}
 DIR=${VIRALCLIP_DIR:-/opt/viralclip}
 LOG=/var/log/viralclip-install.log
+export HOME=${HOME:-/root} # missing when a cloud provider runs this at first boot
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nInstallation stopped: %s\n' "$*" >&2; exit 1; }
