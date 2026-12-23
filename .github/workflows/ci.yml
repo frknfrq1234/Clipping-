@@ -83,16 +83,17 @@ jobs:
           sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/; s/^WHISPER_MODEL=.*/WHISPER_MODEL=tiny/" .env
       - run: docker compose up -d --build --wait --wait-timeout 300
       - name: Make a video with speech
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
-          espeak-ng -s 150 -w voice.wav "Here is the thing nobody tells you about money. I lost forty thousand dollars in one year because I waited. What is the biggest mistake people make? They wait for the perfect moment. My father told me one night that the best day to start was yesterday. The second best day is today. That is the lesson I remember."
-          ffmpeg -v error -f lavfi -i testsrc2=s=1280x720:r=30 -i voice.wav -shortest -c:v libx264 -preset veryfast -c:a aac speech.mp4
+        timeout-minutes: 3
+        run: >
+          docker run --rm --user 0 -v "$PWD:/w" -w /w viralclip-backend
+          ffmpeg -nostdin -v error -f lavfi -i testsrc2=s=1280x720:r=30:d=40 -i scripts/speech.ogg
+          -shortest -c:v libx264 -preset veryfast -c:a aac speech.mp4
       - name: Sign up, upload, process, download
         shell: bash
         run: |
           python3 -u scripts/smoke.py http://localhost:3000 speech.mp4 2>&1 | tee smoke.log
-          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv smoke.mp4
-          ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 smoke.mp4 | grep -qE '^(1080,1920|720,1280)'
+          docker run --rm -v "$PWD:/w:ro" viralclip-backend ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 /w/smoke.mp4 | tee streams.txt
+          grep -qE '^h264,(1080,1920|720,1280)' streams.txt && grep -q '^aac' streams.txt
       - name: Logs
         if: failure()
         run: |
