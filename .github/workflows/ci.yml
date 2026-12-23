@@ -102,3 +102,44 @@ jobs:
           annotate() { echo "::error title=$1::$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
           [ -f smoke.log ] && annotate "End-to-end test" < smoke.log
           docker compose logs --no-log-prefix worker api | grep -v ' 200 OK' | tail -40 | annotate "Server log"
+
+  installer:
+    name: Installer on an Arm server
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    env:
+      VIRALCLIP_REF: ${{ github.sha }}
+      DOMAIN: localhost
+      WHISPER_MODEL: tiny
+      ADMIN_EMAIL: owner@example.com
+      ADMIN_PASSWORD: a$HOME b#c&d-1
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck scripts/install.sh
+      - name: Install, the way the documentation says
+        shell: bash
+        run: cat scripts/install.sh | sudo -E bash 2>&1 | tee install.log
+      - name: The administrator can sign in over HTTPS
+        run: |
+          jq -n '{email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD}' |
+            curl -kfsS https://localhost/api/auth/login -H 'content-type: application/json' -H 'origin: https://localhost' -d @- | jq -e '.role == "admin"'
+      - name: Process a video
+        shell: bash
+        run: |
+          docker run --rm --user 0 -v "$PWD:/w" -w /w viralclip-backend \
+            ffmpeg -nostdin -v error -f lavfi -i testsrc2=s=1280x720:r=30:d=40 -i scripts/speech.ogg \
+            -shortest -c:v libx264 -preset veryfast -c:a aac speech.mp4
+          python3 -u scripts/smoke.py http://localhost:3000 speech.mp4 2>&1 | tee smoke.log
+      - name: Running it again updates and keeps the settings
+        shell: bash
+        run: |
+          sudo sha256sum /opt/viralclip/.env > before
+          env -u ADMIN_EMAIL -u ADMIN_PASSWORD bash -c 'cat scripts/install.sh | sudo -E bash' 2>&1 | tee install.log
+          sudo sha256sum -c before
+      - name: Show why it failed on the run page
+        if: failure()
+        run: |
+          annotate() { echo "::error title=$1::$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          [ -f install.log ] && annotate Installer < install.log
+          sudo tail -40 /var/log/viralclip-install.log | annotate "Install log"
+          [ -f smoke.log ] && annotate "Smoke test" < smoke.log
