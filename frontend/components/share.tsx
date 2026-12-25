@@ -80,7 +80,7 @@ export function ShareClip({ clip, onExport, caption, platform, title }: { clip: 
 
       <div className="space-y-3 rounded-xl border border-line p-3.5">
         <h3 className="font-medium">Buffer posts to both at once</h3>
-        <p className="text-sm leading-relaxed text-muted">Download the MP4, open Buffer, tap Create post, add the video, tick your Instagram and YouTube channels, paste the caption and choose <span className="text-ink">Add to queue</span>. Buffer then publishes both at the times you set.</p>
+        <p className="text-sm leading-relaxed text-muted">Download the MP4, open Buffer, tap Create post, add the video, tick your Instagram and YouTube channels, paste the caption and choose <span className="text-ink">Add to queue</span>. Buffer then publishes both at the times you set. A channel that isn&apos;t listed yet is connected once in Buffer under Channels.</p>
         <LinkButton href={BUFFER}><ExternalLink className="size-4" aria-hidden />Open Buffer</LinkButton>
       </div>
 
