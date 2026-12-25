@@ -15,8 +15,8 @@ export const defaultStyle = (): Style => ({
   audio: { normalize: true, music_id: null, music_volume: 0.18, duck: true },
 });
 
-/** Width of an export: a fast one halves the work by staying at 720p, and small videos gain nothing from 1080p. */
-export const exportWidth = (detail: number, fast: boolean) => (fast || detail < 700 ? 720 : 1080);
+/** Width of an export. 1080p only when the picture really has that much detail, so a 720p source is never upscaled. */
+export const exportWidth = (detail: number, fast: boolean) => (fast || detail < 1000 ? 720 : 1080);
 
 /** Identifies exactly what a render contains, to tell whether an MP4 is out of date. */
 export function specHash(start: number, end: number, words: Word[], style: Style): string {

@@ -112,7 +112,19 @@ async function render(ctx: Ctx) {
   if (id && !music) throw new Problem("music_missing", "The background track for this clip was deleted. Choose another one in the editor.");
   const hash = specHash(c.start, c.end, c.words, style);
   ctx.report(0.02, style.layout.mode === "track" ? "Tracking the subject" : "Rendering");
-  const r = await call("render", { source: await source(p.id), media: p.media!, start: c.start, end: c.end, words: c.words, style, music: music?.blob ?? null, preview, fast: !preview && (await prefs()).export_quality === "fast" }, ctx.signal, { progress: ctx.report });
+  const source_ = await source(p.id);
+  let fast = !preview && (await prefs()).export_quality === "fast";
+  const job_ = () => ({ source: source_, media: p.media!, start: c.start, end: c.end, words: c.words, style, music: music?.blob ?? null, preview, fast });
+  let r;
+  try {
+    r = await call("render", job_(), ctx.signal, { progress: ctx.report });
+  } catch (e) {
+    // A phone that runs out of memory or lacks a 1080p encoder still gets its clip, one size down.
+    if (preview || fast || ctx.signal.aborted || !["no_encoder", "worker_lost", "render_invalid", "out_of_memory"].includes((e as Problem).code)) throw e;
+    ctx.report(0.02, "This device couldn't do 1080p. Trying 720p instead");
+    fast = true;
+    r = await call("render", job_(), ctx.signal, { progress: ctx.report });
+  }
   if (!(await db.get("clips", c.id))) return; // deleted while rendering
   const base = `projects/${p.id}/clips/${c.id}/`;
   await db.saveFile(base + (preview ? "preview" : "video"), r.video);
