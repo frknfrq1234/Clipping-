@@ -65,12 +65,12 @@ try {
   ok(words.trim().length > 20, "the Post tab has a caption to paste");
   await page.getByRole("button", { name: /^Copy YouTube caption$/ }).click();
   ok((await page.evaluate(() => navigator.clipboard.readText())) === words, "the caption is copied to the clipboard");
-  ok(await page.getByRole("button", { name: /^Download MP4$/ }).count() === 1, "the MP4 can be downloaded from the Post tab");
+  ok(await page.getByRole("link", { name: /^Download MP4$/ }).count() === 1, "the MP4 can be downloaded from the Post tab");
   ok(/Add to queue/.test(await text()), "Buffer is explained on the Post tab");
   for (const app of ["Instagram", "YouTube", "TikTok", "Facebook"]) ok((await page.getByRole("link", { name: `Open ${app}` }).count()) === 1, `the ${app} app can be opened`);
   // A phone screen, where this tab matters most.
   await page.setViewportSize({ width: 390, height: 844 });
-  const box = await page.getByRole("button", { name: /^Download MP4$/ }).boundingBox();
+  const box = await page.getByRole("link", { name: /^Download MP4$/ }).boundingBox();
   ok(!!box && box.height >= 44 && box.x >= 0 && box.x + box.width <= 391, "the buttons stay comfortable and on screen at 390 px");
   await page.screenshot({ path: "/tmp/e2e-phone-post.png" });
   say("ok: the phone layout of the Post tab");
