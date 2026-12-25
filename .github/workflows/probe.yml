@@ -1,0 +1,16 @@
+name: Probe Buffer from a browser origin
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask Buffer whether a web page may call it
+        run: |
+          for u in https://api.buffer.com https://uploads.buffer.com/uploads; do
+            echo "===== $u"
+            echo "-- preflight"
+            curl -s -i -X OPTIONS "$u" -H 'Origin: https://frknfrq1234.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type,upload-length,upload-metadata,tus-resumable' -m 20 | sed -n '1,25p'
+            echo "-- real request"
+            curl -s -i -X POST "$u" -H 'Origin: https://frknfrq1234.github.io' -H 'Authorization: Bearer test' -H 'content-type: application/json' -d '{"query":"{ __typename }"}' -m 20 | sed -n '1,25p'
+          done
