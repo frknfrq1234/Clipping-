@@ -72,7 +72,7 @@ function Form({ me, status }: { me: User; status: Status }) {
           <Field label="Title">{(id) => <input id={id} className="field" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
         </div>
       ) : (
-        BROWSER ? <Notice title="YouTube links can't be opened here" action={<Button size="sm" onClick={() => setSource("upload")}>Choose the file</Button>}>YouTube doesn&apos;t let websites read its videos, so clips can&apos;t be made from a link. For your own video, open YouTube Studio, go to Content, open the menu next to the video and choose Download. Then add that file here.</Notice> :
+        BROWSER ? <Notice title="YouTube links can't be opened here" action={<Button size="sm" onClick={() => setSource("upload")}>Choose the file</Button>}>YouTube doesn&apos;t let websites read its videos, so clips can&apos;t be made from a link. For a video you own, get the file first: on a computer, YouTube Studio → Content → the menu next to the video → Download; on a phone, Google Takeout exports your own uploads. Then add that file here.</Notice> :
         <div className="space-y-4">
           <Field label="Video link">
             {(id) => <div className="flex gap-2"><input id={id} className="field" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={(e) => { setUrl(e.target.value); setYt(null); setLinkError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (url) look(); } }} /><Button onClick={look} busy={looking} disabled={!url.trim()}>Find</Button></div>}
