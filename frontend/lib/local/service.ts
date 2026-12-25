@@ -11,7 +11,9 @@ export const missing = (what: string) => new ApiError("not_found", `${what} not 
 export const project = async (id: string) => (await db.get("projects", id)) ?? Promise.reject(missing("Video"));
 export const clip = async (id: string) => (await db.get("clips", id)) ?? Promise.reject(missing("Clip"));
 
-const first: db.Prefs = { id: "prefs", default_duration: 60, speech_model: "fast", export_quality: "high", seconds: 0 };
+/** A phone struggles with 1080p software encoding, so it starts on the quicker size; Settings can change it. */
+const phone = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const first: db.Prefs = { id: "prefs", default_duration: 60, speech_model: "fast", export_quality: phone() ? "fast" : "high", seconds: 0 };
 export const prefs = async () => ({ ...first, ...(await db.get("prefs", "prefs")) });
 export async function savePrefs(edit: Partial<db.Prefs>) { return db.put("prefs", { ...(await prefs()), ...edit }); }
 export const seconds = async (n: number) => { await savePrefs({ seconds: (await prefs()).seconds + n }); };
