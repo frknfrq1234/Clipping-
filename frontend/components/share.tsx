@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ServiceIcon, serviceName } from "@/components/bits";
 import { Button, LinkButton, Notice, useFeedback } from "@/components/ui";
 import { fileName } from "@/lib/edition";
+import { clock } from "@/lib/format";
 import type { FullClip } from "@/lib/types";
 
 type Service = "youtube" | "instagram" | "facebook" | "tiktok";
@@ -63,6 +64,7 @@ export function ShareClip({ clip, onExport, caption, platform, title }: { clip: 
         <LinkButton href={clip.download} download={fileName(clip.title, ".mp4")} variant={can ? "secondary" : "primary"} className="min-h-12"><Download className="size-5" aria-hidden />Download MP4</LinkButton>
         <Button onClick={() => copy(caption, "Caption copied.")} disabled={!caption.trim()} className="min-h-12"><Copy className="size-5" aria-hidden />Copy caption</Button>
       </div>
+      {clip.output && <p className="text-sm text-muted">The MP4 is {clip.output.width} by {clip.output.height} pixels and {clock(clip.output.duration)} long. More speed, less size: choose 720p under Settings → Export quality.</p>}
       <p className="text-sm leading-relaxed text-muted">
         {can
           ? "Share opens your phone's menu. Pick Instagram, YouTube, Buffer or Save to Photos, and the caption is copied so you can paste it."

@@ -111,7 +111,7 @@ async function storage(ps: db.ProjectRow[], cs: db.ClipRow[]) {
 }
 async function me(): Promise<User> {
   const p = await S.prefs();
-  return { id: "this-device", email: "", name: "", role: "user", ai_preference: "builtin", default_duration: p.default_duration, speech_model: p.speech_model, created_at: "" };
+  return { id: "this-device", email: "", name: "", role: "user", ai_preference: "builtin", default_duration: p.default_duration, speech_model: p.speech_model, export_quality: p.export_quality ?? "high", created_at: "" };
 }
 const status: Status = { version: "browser", first_run: false, registration_enabled: false, email_enabled: false, workers_online: 1, max_upload_mb: MAX_MB, max_duration_minutes: MAX_MINUTES, max_clips: S.MAX_CLIPS, youtube_import: false, mcp: false };
 
@@ -120,7 +120,7 @@ const status: Status = { version: "browser", first_run: false, registration_enab
 const routes: Record<string, Handler> = {
   "GET /auth/me": me,
   "PATCH /auth/me": async (_, { json: b }) => {
-    await S.savePrefs({ ...(b.default_duration !== undefined && { default_duration: whole(b.default_duration, 10, 180, 60) }), ...((b.speech_model === "fast" || b.speech_model === "accurate") && { speech_model: b.speech_model }) });
+    await S.savePrefs({ ...(b.default_duration !== undefined && { default_duration: whole(b.default_duration, 10, 180, 60) }), ...((b.speech_model === "fast" || b.speech_model === "accurate") && { speech_model: b.speech_model }), ...((b.export_quality === "high" || b.export_quality === "fast") && { export_quality: b.export_quality }) });
     return me();
   },
   "GET /status": async () => status,

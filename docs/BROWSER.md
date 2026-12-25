@@ -60,6 +60,11 @@ Adding the site to the home screen (Chrome: ⋮ → *Add to Home screen*; Safari
 icon and opens it without the address bar. The site also asks the browser to keep its data, so clips are not cleared
 when the phone is short of space.
 
+### Export quality
+
+Settings → **Export quality** swaps 1080 × 1920 for 720 × 1280, which is about a quarter of the pixels on a 1080p source
+and takes roughly half the time on a phone. The clip's Post tab says what the MP4 actually is, size and length.
+
 ### Why a YouTube link can't be downloaded here
 
 A web page is not allowed to read YouTube's video files: the browser's cross-origin rules and YouTube's own terms both
@@ -67,4 +72,8 @@ say no, and there is no server here to fetch the file. For a video you own, open
 Download. Anyone else's video needs the owner's permission, and YouTube's terms do not allow copying it.
 
 Automatic posting straight to Instagram or YouTube is the same story: both require a private app key and a server to
-hold it. Buffer is the way to get that without running one, and the Post tab explains the steps.
+hold it. Instagram's publishing API is not callable from a browser at all.
+
+Buffer was checked too, because it can publish to both: its API answers a page's preflight request, but no response
+carries `Access-Control-Allow-Origin`, so a browser is not allowed to read the reply. Buffer therefore works only from a
+server, or by hand in its own app; the Post tab explains the hand route.

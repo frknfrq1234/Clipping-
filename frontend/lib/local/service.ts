@@ -11,7 +11,7 @@ export const missing = (what: string) => new ApiError("not_found", `${what} not 
 export const project = async (id: string) => (await db.get("projects", id)) ?? Promise.reject(missing("Video"));
 export const clip = async (id: string) => (await db.get("clips", id)) ?? Promise.reject(missing("Clip"));
 
-const first: db.Prefs = { id: "prefs", default_duration: 60, speech_model: "fast", seconds: 0 };
+const first: db.Prefs = { id: "prefs", default_duration: 60, speech_model: "fast", export_quality: "high", seconds: 0 };
 export const prefs = async () => ({ ...first, ...(await db.get("prefs", "prefs")) });
 export async function savePrefs(edit: Partial<db.Prefs>) { return db.put("prefs", { ...(await prefs()), ...edit }); }
 export const seconds = async (n: number) => { await savePrefs({ seconds: (await prefs()).seconds + n }); };

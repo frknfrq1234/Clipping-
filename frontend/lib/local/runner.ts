@@ -112,7 +112,7 @@ async function render(ctx: Ctx) {
   if (id && !music) throw new Problem("music_missing", "The background track for this clip was deleted. Choose another one in the editor.");
   const hash = specHash(c.start, c.end, c.words, style);
   ctx.report(0.02, style.layout.mode === "track" ? "Tracking the subject" : "Rendering");
-  const r = await call("render", { source: await source(p.id), media: p.media!, start: c.start, end: c.end, words: c.words, style, music: music?.blob ?? null, preview }, ctx.signal, { progress: ctx.report });
+  const r = await call("render", { source: await source(p.id), media: p.media!, start: c.start, end: c.end, words: c.words, style, music: music?.blob ?? null, preview, fast: !preview && (await prefs()).export_quality === "fast" }, ctx.signal, { progress: ctx.report });
   if (!(await db.get("clips", c.id))) return; // deleted while rendering
   const base = `projects/${p.id}/clips/${c.id}/`;
   await db.saveFile(base + (preview ? "preview" : "video"), r.video);
