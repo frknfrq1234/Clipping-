@@ -42,3 +42,45 @@ export type Dashboard = {
   ai: Record<"openai" | "anthropic", { configured: boolean; scope: string | null; status: string | null; error?: string }>; buffer: { connected: boolean; error: string | null; channels: Channel[] }; workers_online: number;
 };
 export type UploadState = { id: string; filename: string; size: number; received: number; status: string; part_size: number };
+
+// A business short is planned before it is rendered. Keeping the request and result shared
+// lets the browser edition offer the same storyboard workflow as the server edition.
+export type VideoObjective = "traffic" | "leads" | "brand" | "education";
+export type VideoTone = "bold" | "friendly" | "educational";
+export type VideoPlatform = "youtube" | "instagram" | "tiktok" | "facebook";
+export type VideoPlanRequest = {
+  topic: string;
+  audience: string;
+  objective: VideoObjective;
+  duration: 30 | 45 | 60;
+  tone: VideoTone;
+  voice: "female" | "male";
+  platform: VideoPlatform;
+  notes: string;
+  provider?: "auto" | "openai" | "anthropic" | "both" | "builtin";
+};
+export type VideoScene = {
+  start: number;
+  end: number;
+  title: string;
+  visual_prompt: string;
+  narration: string;
+  caption: string;
+  transition: string;
+};
+export type VideoPlan = {
+  title: string;
+  hook: string;
+  duration: number;
+  scenes: VideoScene[];
+  description: string;
+  hashtags: string[];
+  cta: string;
+  language: "en-US";
+  voice: "female" | "male";
+  source: string;
+  source_label: string;
+  model?: string | null;
+  note: string | null;
+  script: string;
+};

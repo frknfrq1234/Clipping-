@@ -1,7 +1,9 @@
 /** Answers the interface's requests in the browser edition: same paths and shapes as the server's REST API, on local data. */
 import { ApiError, type Progress } from "@/lib/api";
 import { BASE } from "@/lib/edition";
-import type { Dashboard, Social, Status, Style, User, Word } from "@/lib/types";
+import type { Dashboard, Social, Status, Style, User, VideoPlanRequest, Word } from "@/lib/types";
+import { parseYouTubeId, youtubeWatchUrl } from "@/lib/youtube";
+import { createBuiltinVideoPlan, normalizeVideoRequest } from "@/lib/video-generator";
 import { cleanTags, markKeywords, parseSubtitles, toSegments, toSrt, wordsBetween, writeCopy } from "./analyse";
 import * as db from "./db";
 import { inspect, settle, start, tell } from "./runner";
@@ -35,15 +37,9 @@ export async function pick(file: File, fingerprint: string, onProgress: (p: Prog
   onProgress({ sent: file.size, total: file.size, perSecond: 0, retrying: false });
   return id;
 }
-async function addProject({ json: b }: Req) {
-  if (b.source !== "upload") throw new ApiError("youtube_unavailable", "Videos can't be read from YouTube links here. Choose the video file instead.", 409);
-  if (!b.rights_confirmed) throw new ApiError("rights", "Confirm that you own this video or have permission to use it.", 422);
-  const up = picked.get(String(b.upload_id));
-  if (!up) throw new ApiError("upload_missing", "Choose the video again. It was only kept until the page was reloaded.", 410);
-  const twin = !b.allow_duplicate && (await db.all("projects")).find((p) => p.fingerprint === up.fingerprint && p.status !== "failed");
-  if (twin) throw new ApiError("duplicate_project", `You already added this file: “${twin.title}”.`, 409, { project_id: twin.id });
-  await navigator.storage?.persist?.().catch(() => false); // asks the browser not to clear these videos when space runs low
-  const id = db.newId(), o = (b.options ?? {}) as Body, t = db.now();
+const YOUTUBE_FILE_NOTICE = "The link is saved for reference, but the video itself hasn't been accessed. Attach the original file to make clips. If it's your video, open YouTube Studio → Content → ⋮ → Download, or use Google Takeout.";
+
+async function storePicked(id: string, up: Picked) {
   try {
     await db.saveFile(`projects/${id}/source`, up.file);
     await db.saveFile(`projects/${id}/thumb`, up.thumbnail);
@@ -51,13 +47,60 @@ async function addProject({ json: b }: Req) {
     await db.removeFilesUnder(`projects/${id}/`).catch(() => undefined);
     throw e instanceof ApiError ? e : new ApiError("quota_exceeded", "The video couldn't be stored on this device. Free up space and try again.", 507);
   }
+}
+
+function projectOptions(value: Body) {
+  const o = (value ?? {}) as Body;
+  return { target_duration: whole(o.target_duration, 10, 180, 60), clip_count: whole(o.clip_count, 1, S.MAX_CLIPS, 5), language: (o.language as string) || null, auto_create: o.auto_create !== false };
+}
+
+async function addProject({ json: b }: Req) {
+  const youtube = b.source === "youtube";
+  if (!youtube && b.source !== "upload") throw new ApiError("invalid_source", "Choose a video file or a YouTube link.", 422);
+  if (b.rights_confirmed !== true) throw new ApiError("rights", "Confirm that you own this video or have permission to use it.", 422);
+  let videoId: string | null = null, sourceUrl: string | null = null;
+  if (youtube) {
+    const raw = text(b.url, 500);
+    if (!raw) throw new ApiError("invalid_url", "Paste a YouTube link.", 422);
+    try { videoId = parseYouTubeId(raw); } catch (e) { throw new ApiError("invalid_url", e instanceof Error ? e.message : "That isn't a valid YouTube video link.", 422); }
+    sourceUrl = youtubeWatchUrl(videoId);
+  }
+  const uploadKey = b.upload_id == null ? "" : String(b.upload_id), up = uploadKey ? picked.get(uploadKey) : undefined;
+  if (uploadKey && !up) throw new ApiError("upload_missing", "Choose the video again. It was only kept until the page was reloaded.", 410);
+  if (!youtube && !up) throw new ApiError("upload_missing", "Upload a video first.", 422);
+  const projects = await db.all("projects");
+  const twin = !b.allow_duplicate && projects.find((p) => p.status !== "failed" && (youtube ? p.youtube_id === videoId : !!up && p.fingerprint === up.fingerprint));
+  if (twin) throw new ApiError("duplicate_project", youtube ? `You already have a project for this video: “${twin.title}”.` : `You already added this file: “${twin.title}”.`, 409, { project_id: twin.id });
+  await navigator.storage?.persist?.().catch(() => false); // asks the browser not to clear these videos when space runs low
+  const id = db.newId(), t = db.now();
+  if (up) await storePicked(id, up);
+  const fallbackTitle = up ? up.file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() : youtube ? "YouTube video" : "Untitled video";
   const p = await db.put("projects", {
-    id, title: text(b.title, 300) || up.file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Untitled video", source_type: "upload", source_url: null, author: null, youtube_id: null, status: "queued", transcript_status: "pending", error_code: null, error_message: null, notice: null,
-    duration: up.media.duration, size_bytes: up.file.size, fingerprint: up.fingerprint, media: up.media, energy: null, steps: [], moments: [], analysis_provider: null, analysis_note: null, processing_seconds: 0, created_at: t, updated_at: t,
-    options: { target_duration: whole(o.target_duration, 10, 180, 60), clip_count: whole(o.clip_count, 1, S.MAX_CLIPS, 5), language: (o.language as string) || null, auto_create: o.auto_create !== false },
+    id, title: text(b.title, 300) || fallbackTitle || "Untitled video", source_type: youtube ? "youtube" : "upload", source_url: sourceUrl, author: null, youtube_id: videoId, status: up ? "queued" : "awaiting_source", transcript_status: "pending", error_code: null, error_message: null, notice: up ? null : YOUTUBE_FILE_NOTICE,
+    duration: up?.media.duration ?? null, size_bytes: up?.file.size ?? 0, fingerprint: up?.fingerprint ?? null, media: up?.media ?? null, energy: null, steps: [], moments: [], analysis_provider: null, analysis_note: null, processing_seconds: 0, created_at: t, updated_at: t,
+    options: projectOptions(b.options as Body),
   });
+  if (up) {
+    picked.delete(uploadKey);
+    await S.enqueueProcess(p);
+    tell();
+  }
+  return view(id);
+}
+
+async function attachProjectSource(id: string, { json: b }: Req) {
+  const p = await S.project(id);
+  if (p.source_type !== "youtube") throw new ApiError("invalid_source", "This project doesn't need a YouTube source file.", 409);
+  if (await db.get("files", `projects/${id}/source`)) throw new ApiError("already_attached", "This project already has its video file.", 409);
+  const up = picked.get(String(b.upload_id));
+  if (!up) throw new ApiError("upload_missing", "Choose the video again. It was only kept until the page was reloaded.", 410);
+  await storePicked(id, up);
+  const updated = await db.change("projects", id, (row) => {
+    Object.assign(row, { status: "queued" as const, transcript_status: "pending" as const, error_code: null, error_message: null, notice: null, duration: up.media.duration, size_bytes: up.file.size, fingerprint: up.fingerprint, media: up.media, steps: ["probe", "thumbnail"], updated_at: db.now() });
+  });
+  if (!updated) throw S.missing("Video");
   picked.delete(String(b.upload_id));
-  await S.enqueueProcess(p);
+  await S.enqueueProcess(updated);
   tell();
   return view(id);
 }
@@ -124,6 +167,20 @@ const routes: Record<string, Handler> = {
     return me();
   },
   "GET /status": async () => status,
+  "GET /youtube/preview": async (_, { q }) => {
+    const raw = q.get("url") ?? "";
+    try {
+      const id = parseYouTubeId(raw);
+      return { title: "YouTube link", author: "", thumbnail: null, url: youtubeWatchUrl(id), duration: null, can_import: false, hint: "Attach the original file on the next step. YouTube Studio → Content → ⋮ → Download is the safest way to get it." };
+    } catch (e) {
+      throw new ApiError("invalid_url", e instanceof Error ? e.message : "That isn't a valid YouTube video link.", 422);
+    }
+  },
+  "POST /video/plan": async (_, { json }) => {
+    const input = (json ?? {}) as Partial<VideoPlanRequest>;
+    if (typeof input.topic !== "string" || input.topic.trim().length < 3) throw new ApiError("invalid_topic", "Describe the business idea in at least 3 characters.", 422);
+    return createBuiltinVideoPlan(normalizeVideoRequest(input));
+  },
   "GET /fonts": async () => FONTS.map((f) => ({ ...f, url: `${BASE}/fonts/${f.id}.ttf` })),
   "GET /dashboard": async (): Promise<Dashboard> => {
     const [ps, cs, js] = await everything(), old = new Date(Date.now() - 14 * 864e5).toISOString();
@@ -138,6 +195,7 @@ const routes: Record<string, Handler> = {
   },
 
   "POST /projects": (_, r) => addProject(r),
+  "POST /projects/:id/source": (id, r) => attachProjectSource(id, r),
   "GET /projects": async (_, { q }) => {
     const [ps, cs, js] = await everything(), find = (q.get("q") ?? "").toLowerCase(), st = q.get("status"), offset = whole(q.get("offset"), 0, 1e9, 0);
     const rows = newest(ps.filter((p) => p.title.toLowerCase().includes(find) && (!st || (st === "active" ? ["queued", "processing"].includes(p.status) : p.status === st))));

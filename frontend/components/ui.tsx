@@ -72,7 +72,7 @@ export function Slider({ label, value, min, max, step = 1, format, onChange }: {
   );
 }
 
-export function Segmented<T extends string>({ label, value, options, onChange, className }: { label: string; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
+export function Segmented<T extends string | number>({ label, value, options, onChange, className }: { label: string; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
   return (
     <div role="radiogroup" aria-label={label} className={cx("flex gap-1 rounded-xl border border-line bg-raised p-1", className)}>
       {options.map((o) => (

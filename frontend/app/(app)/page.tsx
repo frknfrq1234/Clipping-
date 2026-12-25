@@ -18,7 +18,7 @@ export default function DashboardPage() {
   const channels = d.buffer.channels.filter((c) => c.supported);
   return (
     <>
-      <PageHeader title={me?.name ? `Hello, ${me.name.split(" ")[0]}` : "Dashboard"} />
+      <PageHeader title={me?.name ? `Hello, ${me.name.split(" ")[0]}` : "Dashboard"} action={<LinkButton href="/generate">AI Generator</LinkButton>} />
       <dl className="card grid grid-cols-2 divide-line max-sm:divide-y sm:grid-cols-4 sm:divide-x [&>div]:p-4 sm:[&>div]:px-5 max-sm:[&>div:nth-child(odd)]:border-r max-sm:[&>div:nth-child(2)]:border-t-0">
         {([["Videos processed", d.stats.videos_processed], ["Clips exported", d.stats.clips], ["Processing time", span(d.stats.processing_seconds)], BROWSER ? ["Storage used", bytes(d.storage.used)] : ["Posts sent to Buffer", d.stats.posts_confirmed]] as const).map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{v}</dd></div>)}
       </dl>

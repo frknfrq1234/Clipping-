@@ -13,6 +13,7 @@ The rest of this page is about the server edition, which adds OpenAI and Claude,
 ## What it does
 
 - **Finds moments** with OpenAI, Claude, both, or a built-in analyser that needs no API key. Each one gets a score and the reason for it.
+- **Plans new business shorts** at `/generate` with American-English narration, shot-by-shot prompts, editable captions, social copy and script/SRT exports. MP4 rendering needs a separate text-to-video provider.
 - **Edits clips:** trim, caption text, five caption styles, nine fonts, colours, face-tracking or manual crop, opening title, progress bar, watermark, your own licensed music. The live preview shows the result before you export.
 - **Exports** 1080×1920 MP4 with levelled sound.
 - **Writes** a title, description, hashtags and a caption per platform, all editable.

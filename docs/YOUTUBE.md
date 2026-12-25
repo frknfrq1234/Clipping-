@@ -1,6 +1,6 @@
 # YouTube links
 
-By default ViralClip does **not** download videos from YouTube. When someone pastes a link, the app shows the video's title, channel and thumbnail through YouTube's official endpoints, saves them, and asks for the original file.
+By default ViralClip does **not** download videos from YouTube. When someone pastes a link, the server edition shows the video's title, channel and thumbnail through YouTube's official endpoints, saves them, and asks for the original file. The browser edition validates and saves the link locally, then shows the same original-file step on the project page. In both editions, choose **Continue to attach file**, open the original video from **YouTube Studio → Content → ⋮ → Download** (or Google Takeout), and attach that file. Processing and clip creation start after the file is attached.
 
 This is deliberate. YouTube's Terms of Service don't allow downloading unless YouTube shows a download button for that content or gives you permission, and there is no official API that returns the video file. That applies to your own videos too. The sanctioned way to get your own upload back is **YouTube Studio → Content → ⋮ → Download**, or Google Takeout; then upload that file here.
 
