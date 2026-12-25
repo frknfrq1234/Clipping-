@@ -70,3 +70,32 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # The published site is served by GitHub, not by browser/serve.mjs, so it gets a test of its own.
+  live:
+    name: Try the published website
+    needs: publish
+    if: always() && (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Make a clip in Chrome
+        run: |
+          set -o pipefail
+          node browser/e2e.mjs "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" browser/test/speech.mp4 fast "money father yesterday lesson" 2>&1 | tee /tmp/e2e.log
+      - name: Show the result
+        if: always()
+        run: |
+          [ -f /tmp/e2e.log ] || exit 0
+          msg=$(tail -c 6000 /tmp/e2e.log | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+          echo "::notice title=Live website test::$msg"

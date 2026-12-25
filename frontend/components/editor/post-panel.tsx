@@ -31,6 +31,8 @@ export function PostPanel({ clip, draft, edit, api: d, onExport }: { clip: FullC
   const text = s[platform] ?? "";
   return (
     <div className="space-y-8">
+      {/* On a phone the reason for this tab is the finished video, so posting comes first. */}
+      {BROWSER && <ShareClip clip={clip} onExport={onExport} caption={text} platform={platform} title={s.title ?? ""} />}
       <section className="space-y-4">
         {BROWSER ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3.5"><p className="min-w-0 flex-1 basis-56 text-sm text-muted">This text was made from what is said in the clip. Changed the captions? Write it again.</p><Button size="sm" busy={busy} onClick={write}>Write again</Button></div> : <div className="rounded-xl border border-line p-3.5">
           <Field label="Write it for me" hint={s.source === "builtin" ? "The current text was made from the transcript without AI. Connect OpenAI or Claude for better writing." : "This replaces the title and all captions below."}>
@@ -49,7 +51,7 @@ export function PostPanel({ clip, draft, edit, api: d, onExport }: { clip: FullC
         <div className="mt-1.5 flex items-center justify-between text-sm text-muted"><span className="tabular-nums">{text.length} of {LIMITS[platform]}</span><Button size="sm" variant="ghost" onClick={() => copy(text)}><Copy className="size-3.5" aria-hidden />Copy</Button></div>
         {platform === "youtube" && /[<>]/.test(text + (s.title ?? "")) && <p className="mt-1 text-sm text-bad">YouTube doesn&apos;t allow &lt; or &gt; in titles and descriptions.</p>}
       </section>
-      {BROWSER ? <ShareClip clip={clip} onExport={onExport} caption={text} /> : <Publish clip={clip} draft={draft} d={d} onExport={onExport} />}
+      {!BROWSER && <Publish clip={clip} draft={draft} d={d} onExport={onExport} />}
     </div>
   );
 }
