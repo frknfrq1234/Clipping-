@@ -12,6 +12,7 @@ from starlette.responses import JSONResponse
 
 from . import __version__, settings_store
 from .api import admin, auth, clips, integrations, misc, projects, uploads
+from .api import video as video_api
 from .api.deps import client_ip, limiter
 from .config import get_settings
 from .db import SessionLocal
@@ -107,7 +108,7 @@ def create_app() -> FastAPI:
             empty = not db.scalar(select(func.count()).select_from(User))
             return {"version": __version__, "first_run": empty, "registration_enabled": cfg.registration_enabled or empty, "email_enabled": bool(s.smtp_host), "workers_online": misc.workers_online(db), "max_upload_mb": cfg.max_upload_mb, "max_duration_minutes": cfg.max_duration_minutes, "max_clips": cfg.max_clips_per_project, "youtube_import": cfg.youtube_import_enabled, "mcp": bool(mcp_app)}
 
-    for r in (auth.router, uploads.router, projects.router, clips.router, misc.router, integrations.router, admin.router):
+    for r in (auth.router, uploads.router, projects.router, clips.router, misc.router, integrations.router, admin.router, video_api.router):
         app.include_router(r)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)

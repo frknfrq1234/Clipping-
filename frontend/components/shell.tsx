@@ -1,5 +1,5 @@
 "use client";
-import { Activity, Clapperboard, Film, Home, LogOut, Menu, Moon, Music2, Plus, Send, Settings, ShieldCheck, Sun, WifiOff, X } from "lucide-react";
+import { Activity, Clapperboard, Film, Home, LogOut, Menu, Moon, Music2, Plus, Send, Settings, ShieldCheck, Sun, WandSparkles, WifiOff, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -11,7 +11,7 @@ import { Logo } from "./bits";
 import { Button, IconButton, LinkButton, Skeleton, cx, useFeedback } from "./ui";
 
 const nav = [
-  { href: "/", label: "Dashboard", icon: Home }, { href: "/projects", label: "Videos", icon: Film }, { href: "/clips", label: "Clips", icon: Clapperboard },
+  { href: "/", label: "Dashboard", icon: Home }, { href: "/generate", label: "AI Generator", icon: WandSparkles }, { href: "/projects", label: "Videos", icon: Film }, { href: "/clips", label: "Clips", icon: Clapperboard },
   { href: "/posts", label: "Posts", icon: Send }, { href: "/music", label: "Music", icon: Music2 }, { href: "/jobs", label: "Activity", icon: Activity }, { href: "/settings", label: "Settings", icon: Settings },
 ].filter((n) => !BROWSER || n.href !== "/posts");
 export const useMe = () => useSWR<User>("/auth/me", fetcher, { shouldRetryOnError: false, revalidateOnFocus: false });

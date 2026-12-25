@@ -9,12 +9,15 @@
 | Upload, find clips, captions, editor, 1080×1920 MP4 | Yes | Yes |
 | Speech recognition | Whisper base or small, on the device | Whisper on the server, or OpenAI |
 | Finding moments | Built-in analyser | Built-in, OpenAI or Claude |
-| YouTube links | No, upload the file | The administrator decides |
+| Business video plans and SRT exports | Built-in planner | Built-in, OpenAI or Claude |
+| YouTube links | Paste a link, then attach the original file | The administrator decides |
 | Posting | Share menu, or download and upload | Buffer |
 | ChatGPT (MCP), accounts, admin panel | No | Yes |
 | Where videos are kept | In that browser only | On the server |
 
-OpenAI, Claude and Buffer need secret keys. A static website can't keep a secret, so those features aren't offered there.
+For a YouTube video, paste the link and confirm that you own it or have permission to use it. The browser edition saves the link for reference, then asks you to attach the original file on the project page. It does not download videos from YouTube; if it is your upload, use **YouTube Studio → Content → ⋮ → Download** or Google Takeout first. The file is processed locally, just like an uploaded video.
+
+OpenAI, Claude and Buffer need secret keys. A static website can't keep a secret, so those features aren't offered there. The `/generate` page uses its clearly labelled built-in business planner and downloads scripts and captions locally; it does not render an MP4 from a text prompt.
 
 ## What a visitor needs
 

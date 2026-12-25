@@ -49,7 +49,7 @@ function Form({ me, status }: { me: User; status: Status }) {
   const submit = async (allow_duplicate = false) => {
     setBusy(true); setError(""); setExisting("");
     try {
-      const p = await api<Project>("/projects", { json: { source, upload_id: uploadId, url: source === "youtube" ? url : null, title, rights_confirmed: rights, allow_duplicate, options: { ...opts, provider: opts.provider || null } } });
+      const p = await api<Project>("/projects", { json: { source, upload_id: source === "upload" ? uploadId : null, url: source === "youtube" ? url : null, title, rights_confirmed: rights, allow_duplicate, options: { ...opts, provider: opts.provider || null } } });
       router.push(projectUrl(p.id));
     } catch (e) {
       setBusy(false);
@@ -64,7 +64,7 @@ function Form({ me, status }: { me: User; status: Status }) {
 
   return (
     <form className="space-y-7" onSubmit={(e) => { e.preventDefault(); if (ready) submit(); }}>
-      <Segmented label="Source" value={source} onChange={(v) => { setSource(v); setError(""); }} options={[{ value: "upload", label: "Upload a file" }, { value: "youtube", label: "YouTube link" }]} />
+      <Segmented label="Source" value={source} onChange={(v) => { setSource(v); setError(""); setRights(false); }} options={[{ value: "upload", label: "Upload a file" }, { value: "youtube", label: "YouTube link" }]} />
       {source === "upload" ? (
         <div className="space-y-5">
           <Uploader maxMb={status.max_upload_mb} onFile={(f) => { setUploadId(null); if (f && (!title || title === fileTitle)) { const t = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "); setTitle(t); setFileTitle(t); } }} onDone={setUploadId} />
@@ -72,16 +72,15 @@ function Form({ me, status }: { me: User; status: Status }) {
           <Field label="Title">{(id) => <input id={id} className="field" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
         </div>
       ) : (
-        BROWSER ? <Notice title="YouTube links can't be opened here" action={<Button size="sm" onClick={() => setSource("upload")}>Choose the file</Button>}>YouTube doesn&apos;t let websites read its videos, so clips can&apos;t be made from a link. For your own video, open YouTube Studio, go to Content, open the menu next to the video and choose Download. Then add that file here.</Notice> :
         <div className="space-y-4">
           <Field label="Video link">
-            {(id) => <div className="flex gap-2"><input id={id} className="field" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={(e) => { setUrl(e.target.value); setYt(null); setLinkError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (url) look(); } }} /><Button onClick={look} busy={looking} disabled={!url.trim()}>Find</Button></div>}
+            {(id) => <div className="flex gap-2"><input id={id} className="field" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={(e) => { setUrl(e.target.value); setYt(null); setLinkError(""); setRights(false); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (url) look(); } }} /><Button onClick={look} busy={looking} disabled={!url.trim()}>{BROWSER ? "Check link" : "Find"}</Button></div>}
           </Field>
           {linkError && <Notice tone="bad" action={<Button size="sm" onClick={() => setSource("upload")}>Upload a file</Button>}>{linkError}</Notice>}
           {yt && (
             <div className="card animate-rise p-3">
               <div className="flex gap-4"><Thumb src={yt.thumbnail} className="w-36 shrink-0" /><div className="min-w-0 self-center"><p className="line-clamp-2 font-medium">{yt.title}</p><p className="mt-1 text-sm text-muted">{yt.author}{yt.duration ? `, ${clock(yt.duration)}` : ""}</p></div></div>
-              {yt.hint && <div className="mt-3"><Notice title="You'll need the original file">This server doesn&apos;t copy videos from YouTube, because YouTube&apos;s terms don&apos;t allow it. We&apos;ll save the details, then you attach the file. {yt.hint}</Notice></div>}
+              {yt.hint && <div className="mt-3"><Notice title="You'll need the original file">{BROWSER ? "We'll save the link for reference, then you attach the original file on the next step. " : "This server doesn't copy videos from YouTube. We'll save the details, then you attach the file. "}{yt.hint}</Notice></div>}
             </div>
           )}
         </div>
@@ -89,7 +88,7 @@ function Form({ me, status }: { me: User; status: Status }) {
       <fieldset className="card p-5"><legend className="sr-only">Clip options</legend><ClipOptionsForm value={opts} onChange={setOpts} max={status.max_clips} /></fieldset>
       <label className="flex items-start gap-3 text-[15px] leading-relaxed"><input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--accent)]" />I own this video or have permission to use it, including the music and people in it.</label>
       {error && <Notice tone="bad" action={existing ? <LinkButton size="sm" href={existing}>Open it</LinkButton> : undefined}>{error}</Notice>}
-      <Button type="submit" variant="primary" busy={busy} disabled={!ready} className="w-full sm:w-auto">{source === "youtube" && yt && !yt.can_import ? "Save and attach the file" : "Create clips"}</Button>
+      <Button type="submit" variant="primary" busy={busy} disabled={!ready} className="w-full sm:w-auto">{source === "youtube" && yt && !yt.can_import ? "Continue to attach file" : "Create clips"}</Button>
     </form>
   );
 }
