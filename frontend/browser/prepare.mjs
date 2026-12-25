@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+import { writeIcons } from "./icons.mjs";
 
 const web = dirname(dirname(fileURLToPath(import.meta.url))), pub = join(web, "public"), assets = join(web, "../backend/assets");
 const copy = async (from, to) => { await mkdir(dirname(join(pub, to)), { recursive: true }); await copyFile(from, join(pub, to)); };
@@ -18,6 +19,8 @@ const style = await readFile(join(web, "../backend/app/media/style.py"), "utf8")
 const fonts = [...style.matchAll(/^ {4}"(\w+)": \("([\w-]+\.ttf)"/gm)];
 if (fonts.length < 9) throw new Error("The font list in style.py could not be read.");
 for (const [, id, file] of fonts) await copy(join(assets, "fonts", file), `fonts/${id}.ttf`);
+// The home-screen icon and web app manifest, drawn from code in browser/icons.mjs.
+await writeIcons(pub, process.env.NEXT_PUBLIC_BASE_PATH ?? "");
 await copy(join(assets, "models/face_detection_yunet_2023mar.onnx"), "models/yunet.onnx");
 await copy(join(web, "browser/silero_vad_v6.onnx"), "models/silero_vad_v6.onnx");
 await copy(join(web, "browser/sw.js"), "sw.js");

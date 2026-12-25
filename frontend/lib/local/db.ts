@@ -29,7 +29,12 @@ function open(): Promise<IDBDatabase> {
   return (opening ??= new Promise<IDBDatabase>((ok, no) => {
     const r = indexedDB.open("viralclip", 1);
     r.onupgradeneeded = () => TABLES.forEach((t) => r.result.createObjectStore(t, { keyPath: "id" }));
-    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); opening = null; }; ok(r.result); };
+    r.onsuccess = () => {
+      r.result.onversionchange = () => { r.result.close(); opening = null; };
+      // Phones clear site data when space runs low or a site goes unused. Ask to keep the clips until the visitor deletes them.
+      navigator.storage?.persist?.().catch(() => undefined);
+      ok(r.result);
+    };
     r.onerror = () => no(r.error);
   }).catch((e) => {
     opening = null;

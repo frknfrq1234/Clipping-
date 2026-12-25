@@ -42,3 +42,29 @@ The build downloads the speech models from Hugging Face. `node browser/prepare.m
 - `analyse.ts`, `camera.ts` and `style.ts` are ports of the Python code. `backend/tests/make_parity_vectors.py` writes the answers they are tested against; run `python -m tests.make_parity_vectors` in `backend` after changing the analyser.
 - `browser/sw.js` adds the headers that let WebAssembly use several cores, because GitHub Pages can't send them.
 - A published GitHub Pages site can be 1 GB; this one is about 390 MB, mostly speech models.
+
+## Posting from a phone
+
+The site keeps the finished MP4 on the phone, so posting uses the phone itself. On the clip's **Post** tab the same
+caption that is written for the platform is one tap away:
+
+- **Share or save** opens the share menu with the video. Instagram, YouTube, Buffer and Save to Photos appear there.
+  The caption is copied at the same time, because most apps drop text from a shared video.
+- **Download MP4** puts the file in Downloads, which the app or Buffer can then pick.
+- **Copy <platform> caption** copies the words for the tab that is open; **Title and caption** copies both.
+- **Buffer** can send one video to Instagram Reels and YouTube Shorts together: create the post, attach the video,
+  tick both channels, paste the caption and choose *Add to queue*. Buffer then publishes both at the times set there.
+- **Open Instagram / YouTube / TikTok / Facebook** opens the app, with a line saying what that app expects.
+
+Adding the site to the home screen (Chrome: ⋮ → *Add to Home screen*; Safari: Share → *Add to Home Screen*) gives it an
+icon and opens it without the address bar. The site also asks the browser to keep its data, so clips are not cleared
+when the phone is short of space.
+
+### Why a YouTube link can't be downloaded here
+
+A web page is not allowed to read YouTube's video files: the browser's cross-origin rules and YouTube's own terms both
+say no, and there is no server here to fetch the file. For a video you own, open YouTube Studio → Content → ⋮ →
+Download. Anyone else's video needs the owner's permission, and YouTube's terms do not allow copying it.
+
+Automatic posting straight to Instagram or YouTube is the same story: both require a private app key and a server to
+hold it. Buffer is the way to get that without running one, and the Post tab explains the steps.

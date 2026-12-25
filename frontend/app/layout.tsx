@@ -15,7 +15,18 @@ const isolate = `if(!self.crossOriginIsolated&&self.isSecureContext&&navigator.s
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: BROWSER ? theme + isolate : theme }} /></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BROWSER ? theme + isolate : theme }} />
+        {/* Written by browser/prepare.mjs: the site can be added to a phone's home screen and then opens without browser chrome. */}
+        {BROWSER && <>
+          <link rel="manifest" href={`${BASE}/manifest.webmanifest`} />
+          <link rel="apple-touch-icon" href={`${BASE}/apple-touch-icon.png`} />
+          <meta name="mobile-web-app-capable" content="yes" />
+          <meta name="apple-mobile-web-app-capable" content="yes" />
+          <meta name="apple-mobile-web-app-title" content="ViralClip" />
+          <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        </>}
+      </head>
       <body><Feedback>{children}</Feedback></body>
     </html>
   );

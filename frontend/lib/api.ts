@@ -23,7 +23,7 @@ export async function api<T = unknown>(path: string, { method, json, body, signa
     });
   } catch (e) {
     if (signal?.aborted) throw e;
-    throw new ApiError("offline", navigator.onLine ? "The server can't be reached. Try again in a moment." : "You're offline. Check your connection.", 0);
+    throw new ApiError("offline", navigator.onLine ? `${BROWSER ? "The page lost its own video work" : "The server can't be reached"}. Reloading it usually fixes this.` : "You're offline. Check your connection.", 0);
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
@@ -32,7 +32,7 @@ export async function api<T = unknown>(path: string, { method, json, body, signa
     data = JSON.parse(text);
   } catch {
     // Not our API: a proxy error page, or nothing is listening behind it.
-    throw new ApiError("backend_unavailable", "The processing server isn't responding. Try again in a moment.", res.status);
+    throw new ApiError("backend_unavailable", BROWSER ? "This page couldn't load its own files. Reload it, and if that fails clear the site's data and open it again." : "The processing server isn't responding. Try again in a moment.", res.status);
   }
   if (!res.ok) {
     const err = data?.error;

@@ -9,7 +9,7 @@ const [url, video, speech = "fast", want = ""] = process.argv.slice(2), base = u
 const t0 = Date.now(), say = (...a) => console.log(`${String(Math.round((Date.now() - t0) / 1000)).padStart(4)}s`, ...a);
 const ok = (yes, what) => { if (!yes) throw new Error(what); say("ok:", what); };
 const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox", ...(process.env.CHROME_ARGS ?? "").split(" ").filter(Boolean)] });
-const page = await (await browser.newContext({ viewport: { width: 1366, height: 900 }, acceptDownloads: true })).newPage();
+const page = await (await browser.newContext({ viewport: { width: 1366, height: 900 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
 const problems = [];
 page.on("pageerror", (e) => problems.push(e.message));
 page.on("console", (m) => m.type() === "error" && problems.push(m.text().slice(0, 500)));
@@ -58,6 +58,22 @@ try {
   await page.getByRole("tab", { name: "Captions" }).click();
   await page.locator("[role=tabpanel] ol li").first().waitFor();
   say("ok: the editor shows the captions");
+  // The Post tab is how a phone owner gets the clip onto Instagram or YouTube: the share menu, the words, the app.
+  await page.getByRole("tab", { name: "Post" }).click();
+  const caption = page.getByLabel("YouTube caption");
+  const words = await caption.inputValue();
+  ok(words.trim().length > 20, "the Post tab has a caption to paste");
+  await page.getByRole("button", { name: /^Copy YouTube caption$/ }).click();
+  ok((await page.evaluate(() => navigator.clipboard.readText())) === words, "the caption is copied to the clipboard");
+  ok(await page.getByRole("button", { name: /^Download MP4$/ }).count() === 1, "the MP4 can be downloaded from the Post tab");
+  ok(/Add to queue/.test(await text()), "Buffer is explained on the Post tab");
+  for (const app of ["Instagram", "YouTube", "TikTok", "Facebook"]) ok((await page.getByRole("link", { name: `Open ${app}` }).count()) === 1, `the ${app} app can be opened`);
+  // A phone screen, where this tab matters most.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await page.getByRole("button", { name: /^Download MP4$/ }).boundingBox();
+  ok(!!box && box.height >= 44 && box.x >= 0 && box.x + box.width <= 391, "the buttons stay comfortable and on screen at 390 px");
+  await page.screenshot({ path: "/tmp/e2e-phone-post.png" });
+  say("ok: the phone layout of the Post tab");
   ok(!problems.length, "no errors in the browser console");
 } catch (e) {
   failed = e;
