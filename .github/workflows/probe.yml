@@ -5,15 +5,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Ask Buffer whether a web page may call it
+      - name: Which CORS headers does Buffer send to github.io?
         run: |
-          out=/tmp/out.txt; : > $out
+          out=/tmp/cors.txt; : > $out
           for u in https://api.buffer.com https://uploads.buffer.com/uploads; do
-            echo "===== $u" >> $out
-            echo "-- preflight" >> $out
-            curl -s -i -X OPTIONS "$u" -H 'Origin: https://frknfrq1234.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type,upload-length,upload-metadata,tus-resumable' -m 20 >> $out 2>&1
-            echo "-- real request" >> $out
-            curl -s -i -X POST "$u" -H 'Origin: https://frknfrq1234.github.io' -H 'Authorization: Bearer test' -H 'content-type: application/json' -d '{"query":"{ __typename }"}' -m 20 >> $out 2>&1
+            echo "== $u" >> $out
+            echo "-- OPTIONS (preflight, 204?)" >> $out
+            curl -s -D - -o /dev/null -X OPTIONS "$u" -H 'Origin: https://frknfrq1234.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type,upload-length,upload-metadata,tus-resumable' -m 20 | tr -d '\r' | grep -i '^HTTP\|^access-control\|^vary' | tr '\n' ';' >> $out; echo >> $out
+            echo "-- POST" >> $out
+            curl -s -D - -o /dev/null -X POST "$u" -H 'Origin: https://frknfrq1234.github.io' -H 'Access-Control-Request-Method: POST' -H 'Authorization: Bearer test' -H 'content-type: application/json' -d '{"query":"{ __typename }"}' -m 20 | tr -d '\r' | grep -i '^HTTP\|^access-control\|^vary' | tr '\n' ';' >> $out; echo >> $out
+            echo "-- GET" >> $out
+            curl -s -D - -o /dev/null -X GET "$u" -H 'Origin: https://frknfrq1234.github.io' -m 20 | tr -d '\r' | grep -i '^HTTP\|^access-control' | tr '\n' ';' >> $out; echo >> $out
           done
-          msg=$(grep -v '^date:\|^server:\|^via:\|^x-served-by\|^x-cache\|^age:' -i $out | head -c 5500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
-          echo "::notice title=Buffer probe::$msg"
+          msg=$(cat $out | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g'); echo "::notice title=CORS::$msg"
