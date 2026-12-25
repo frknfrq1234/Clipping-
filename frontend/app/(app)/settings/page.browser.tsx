@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { useMe } from "@/components/shell";
 import { SpeechChoice } from "@/components/speech-choice";
-import { Button, PageHeader, Skeleton, Slider, useFeedback } from "@/components/ui";
+import { Button, PageHeader, Segmented, Skeleton, Slider, useFeedback } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/types";
 
@@ -12,7 +12,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings">Saved in this browser.</PageHeader>
-      {me ? <div className="max-w-xl space-y-10"><Length me={me} /><SpeechChoice /><Data /><About /></div> : <Skeleton className="h-80" />}
+      {me ? <div className="max-w-xl space-y-10"><Length me={me} /><SpeechChoice /><Quality me={me} /><Data /><About /></div> : <Skeleton className="h-80" />}
     </>
   );
 }
@@ -22,6 +22,21 @@ function Length({ me }: { me: User }) {
   const [len, setLen] = useState(me.default_duration);
   const save = async () => { try { await mutate(await api<User>("/auth/me", { method: "PATCH", json: { default_duration: len } }), { revalidate: false }); ok("Saved."); } catch (e) { fail(e); } };
   return <section className="space-y-4"><Slider label="Usual clip length" value={len} min={10} max={180} step={5} format={(v) => `${v} seconds`} onChange={setLen} /><Button onClick={save} disabled={len === me.default_duration}>Save</Button></section>;
+}
+function Quality({ me }: { me: User }) {
+  const { mutate } = useMe();
+  const { ok, fail } = useFeedback();
+  const now = me.export_quality ?? "high";
+  const pick = async (export_quality: "high" | "fast") => {
+    try { await mutate(await api<User>("/auth/me", { method: "PATCH", json: { export_quality } }), { revalidate: false }); ok(export_quality === "fast" ? "Exports will be 720p from now on." : "Exports will be 1080p from now on."); } catch (e) { fail(e); }
+  };
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Export quality</h2>
+      <Segmented label="Export quality" value={now} onChange={pick} options={[{ value: "high", label: "1080 × 1920" }, { value: "fast", label: "720 × 1280, faster" }]} />
+      <p className="text-sm leading-relaxed text-muted">720p takes roughly half the time to export and gives a smaller file to upload; on a phone screen both fill the frame. Only clips exported after you change this are affected.</p>
+    </section>
+  );
 }
 function Data() {
   const { mutate } = useSWRConfig();

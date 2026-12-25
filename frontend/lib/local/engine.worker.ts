@@ -6,6 +6,7 @@ import { trackX } from "@/lib/captions";
 import { SAMPLE_FPS, camera, rolling } from "./camera";
 import { fontsFor, overlay } from "./draw";
 import { Resampler, energyPerSecond, mixMusic, normalize, type Stereo } from "./dsp";
+import { exportWidth } from "./style";
 import { Problem, report, serve, type Media, type RenderJob, type Rendered } from "./wire";
 
 const NAMES: Record<string, string> = { hevc: "H.265 (HEVC)", avc: "H.264", av1: "AV1", vp9: "VP9", vp8: "VP8", aac: "AAC", ac3: "Dolby AC-3", eac3: "Dolby E-AC-3", mp3: "MP3", opus: "Opus" };
@@ -213,7 +214,7 @@ async function render(job: RenderJob, root: string): Promise<Rendered> {
   const wide = media.width / media.height > 9 / 16;
   const cw = (wide ? (media.height * 9) / 16 : media.width) / zoom, ch = (wide ? media.height : (media.width * 16) / 9) / zoom;
   const detail = fit ? Math.max(ch, (media.width * 9) / 16) : ch;
-  const [W, H] = job.preview ? [406, 720] : detail >= 700 ? [1080, 1920] : [720, 1280];
+  const W = job.preview ? 406 : exportWidth(detail, job.fast), H = job.preview ? 720 : Math.round((W * 16) / 9);
   const fps = Math.min(30, media.fps), bitrate = job.preview ? 1_200_000 : W === 1080 ? 6_000_000 : 3_500_000;
   if (!(await canEncodeVideo("avc", { width: W, height: H, bitrate, frameRate: fps }))) throw new Problem("no_encoder", "This browser can't create MP4 video. Open this page in Chrome, Edge or Safari on a recent device.");
   if (!(await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: 48000, bitrate: 192000 }))) registerAacEncoder();

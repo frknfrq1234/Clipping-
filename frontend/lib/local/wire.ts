@@ -3,7 +3,7 @@ import type { Reframe, Style, Word } from "@/lib/types";
 import type { W } from "./analyse";
 
 export type Media = { width: number; height: number; fps: number; duration: number; has_audio: boolean; video_codec: string };
-export type RenderJob = { source: Blob; media: Media; start: number; end: number; words: Word[]; style: Style; music: Blob | null; preview: boolean };
+export type RenderJob = { source: Blob; media: Media; start: number; end: number; words: Word[]; style: Style; music: Blob | null; preview: boolean; fast: boolean };
 export type Rendered = { video: Blob; thumbnail: Blob; width: number; height: number; duration: number; fps: number; upscaled: boolean; tracking: Pick<Reframe, "method" | "path" | "coverage"> | null };
 export type SpeechState = { model: string; done: number; words: W[]; language: string | null };
 
